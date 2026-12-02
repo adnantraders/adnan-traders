@@ -355,7 +355,13 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 .prod{align-items:center}
 .stk{font-size:13px;margin:2px 0 0}
 .stk.bad{color:var(--bad)} .stk.ok{color:var(--good)}
-:root[data-accent="purple"] .top .logo{border:2px solid #E5B53A;color:#F3C94B;background:transparent}
+:root[data-accent="purple"] .top .logo{border:2px solid #E5B53A;color:#F3C94B;background-color:transparent}
+.top .logo,.avatar,#lockScr .logo2{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;overflow:hidden}
+#wbNote{position:fixed;left:12px;right:12px;top:12px;z-index:1400;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--bar);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);transform:translateY(-130%);transition:transform .35s ease;max-width:520px;margin:0 auto}
+#wbNote.on{transform:none}
+#wbNote .wbp{width:44px;height:44px;border-radius:50%;flex:none;background:rgba(255,255,255,.22) center/cover no-repeat;display:grid;place-items:center;font:700 16px Roboto,sans-serif}
+#wbNote b{display:block;font:700 17px Roboto,sans-serif}
+#wbNote small{display:block;opacity:.9;font:400 13px Roboto,sans-serif}
 :root[data-accent="purple"]{--accent:#6A1B9A;--accent-soft:#F3E5F5;--bar:linear-gradient(135deg,#4A0E5C,#74198A);--accent-ink:#fff}
 @media (prefers-color-scheme: dark){:root[data-accent="purple"]:not([data-theme="light"]){--accent:#D1A3E8;--accent-soft:#3A2545;--accent-ink:#2B0F36;--bar:linear-gradient(135deg,#2E0A3A,#4F1062)}}
 :root[data-accent="purple"][data-theme="dark"]{--accent:#D1A3E8;--accent-soft:#3A2545;--accent-ink:#2B0F36;--bar:linear-gradient(135deg,#2E0A3A,#4F1062)}
@@ -2705,6 +2711,31 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     if (!p.name && g.name) { p.name = String(g.name).slice(0, 40); put('adnan-traders-profile', JSON.stringify(p)); try { window.dispatchEvent(new Event('settings-changed')); } catch (e2) {} }
     if (!p.photo && g.photo && $('profG')) setTimeout(function () { try { $('profG').click(); } catch (e3) {} }, 600);
   });
+})();
+
+/* ===== v2.6 welcome note on every open (after unlock) ===== */
+(function () {
+  'use strict';
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var tries = 0;
+  function ready() { return !document.getElementById('lockScr'); }
+  function show() {
+    var w = document.getElementById('welcome'); if (w && !w.hidden) return false;
+    var p, g; try { p = JSON.parse(get('adnan-traders-profile') || '{}') || {}; } catch (e) { p = {}; }
+    try { g = JSON.parse(get('adnan-traders-guser') || 'null'); } catch (e) { g = null; }
+    var full = String(p.name || (g && g.name) || '').trim(); var first = full.split(/\s+/)[0] || '';
+    var biz = get('adnan-traders-biz') || '';
+    var n = document.createElement('div'); n.id = 'wbNote'; n.setAttribute('role', 'status');
+    var pic = document.createElement('div'); pic.className = 'wbp';
+    if (p.photo) pic.style.backgroundImage = 'url("' + p.photo + '")'; else pic.textContent = (first[0] || 'A').toUpperCase();
+    var t = document.createElement('div'); var b = document.createElement('b'); b.textContent = first ? 'Welcome back, ' + first : 'Welcome back';
+    var sm = document.createElement('small'); sm.textContent = (biz || 'Adnan Traders') + ' is ready';
+    t.appendChild(b); t.appendChild(sm); n.appendChild(pic); n.appendChild(t); document.body.appendChild(n);
+    setTimeout(function () { n.className = 'on'; }, 60);
+    setTimeout(function () { n.className = ''; setTimeout(function () { try { n.remove(); } catch (e) {} }, 500); }, 3600);
+    return true;
+  }
+  var iv = setInterval(function () { tries++; if (tries > 150) { clearInterval(iv); return; } if (ready() && document.getElementById('view-today')) { clearInterval(iv); setTimeout(show, 500); } }, 400);
 })();
 </script>
 
