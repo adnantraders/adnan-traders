@@ -397,6 +397,15 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 #welcome .wmsg{margin:0;min-height:22px;font-size:14px}
 #welcome .wmsg.bad{color:#FFD7D2}
 #welcome .wskip{background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;font:400 15px Roboto,sans-serif;cursor:pointer;padding:8px}
+.phbox{margin:4px 0 10px}
+.phcover{height:110px;border-radius:12px;background:var(--line) center/cover no-repeat}
+.phav{width:64px;height:64px;border-radius:50%;margin:-32px 0 0 14px;position:relative;border:3px solid var(--surface);background:var(--accent) center/cover no-repeat;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;overflow:hidden}
+.shcover{height:130px;border-radius:14px;background:var(--line) center/cover no-repeat;margin-top:10px}
+.shav{width:84px;height:84px;border-radius:50%;margin:-42px 0 0 16px;position:relative;border:4px solid var(--surface);background:var(--accent) center/cover no-repeat;color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700;overflow:hidden}
+.mini{width:38px;height:38px;border-radius:50%;background:var(--accent) center/cover no-repeat;color:#fff;display:inline-grid;place-items:center;font-weight:700;flex:none;overflow:hidden;margin-right:10px;vertical-align:middle}
+.sthint{font-size:13px;margin:2px 0 0;color:var(--muted)}
+.sthint.ok{color:#188038}.sthint.bad{color:#d93025;font-weight:600}
+.item-row input.over{border-color:#d93025!important;color:#d93025;background:rgba(217,48,37,.08)}
 </style>
 </head>
 <body>
@@ -459,6 +468,18 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       <label for="fDay">Weekly visit day
         <select id="fDay"><option value="">Not set</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
       </label>
+      <div class="phbox">
+        <p class="muted small" style="margin:0 0 6px">Shop pictures (optional)</p>
+        <div class="phcover" id="phCoverPrev"></div>
+        <div class="phav" id="phAvPrev">+</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm" type="button" id="phAvBtn">Profile photo</button>
+          <button class="btn sm" type="button" id="phCoverBtn">Cover photo</button>
+          <button class="btn sm danger" type="button" id="phClear">Remove photos</button>
+        </div>
+        <input type="file" id="phAvFile" accept="image/*" hidden>
+        <input type="file" id="phCoverFile" accept="image/*" hidden>
+      </div>
       <label for="fOpening">Old balance owed before using this app (Rs)
         <input id="fOpening" inputmode="numeric" autocomplete="off" placeholder="0">
       </label>
@@ -750,7 +771,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.5';
+  var APP_VERSION = '2.7';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1005,7 +1026,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       var card = h('div', { class: 'card' });
       var lv = lastVisit(s.id);
       card.append(h('div', { class: 'row between' },
-        h('p', { class: 'title' }, s.shopName),
+        h('p', { class: 'title' }, (function () { var m = h('span', { class: 'mini' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase()); if (s.photo) m.style.backgroundImage = 'url(' + s.photo + ')'; return m; })(), s.shopName),
         shopBalance(s) > 0 ? h('span', { class: 'pill bad' }, 'Owes ' + money(shopBalance(s))) : h('span', { class: 'pill good' }, 'Settled')
       ));
       if (shopDay(s) !== '') card.append(h('p', { class: 'small', style: 'margin:0;color:var(--accent);font-weight:500' }, 'Visit day: ' + DAYFULL[+shopDay(s)]));
@@ -1105,13 +1126,35 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
   }
 
   function openShopForm(on) { $('shopForm').hidden = !on; if (on) $('fShop').focus(); }
+  var PH = {};
+  function phShow(sh) {
+    var c = $('phCoverPrev'), a = $('phAvPrev');
+    var cv = PH.cover !== undefined ? PH.cover : (sh && sh.cover) || '', pv = PH.photo !== undefined ? PH.photo : (sh && sh.photo) || '';
+    c.style.backgroundImage = cv ? 'url(' + cv + ')' : ''; a.style.backgroundImage = pv ? 'url(' + pv + ')' : ''; a.textContent = pv ? '' : '+';
+  }
+  function phResize(file, w, hh, cb) {
+    var fr = new FileReader();
+    fr.onload = function () { var im = new Image(); im.onload = function () {
+      var c = document.createElement('canvas'); c.width = w; c.height = hh; var g = c.getContext('2d');
+      var k = Math.max(w / im.width, hh / im.height), dw = im.width * k, dh = im.height * k;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.drawImage(im, (w - dw) / 2, (hh - dh) / 2, dw, dh);
+      cb(c.toDataURL('image/jpeg', 0.78)); }; im.onerror = function () { toast('Could not read this picture'); }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  }
+  $('phAvBtn').addEventListener('click', function () { $('phAvFile').click(); });
+  $('phCoverBtn').addEventListener('click', function () { $('phCoverFile').click(); });
+  $('phAvFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) phResize(f, 256, 256, function (d) { PH.photo = d; phShow(shopById($('shopId').value)); }); });
+  $('phCoverFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) phResize(f, 900, 400, function (d) { PH.cover = d; phShow(shopById($('shopId').value)); }); });
+  $('phClear').addEventListener('click', function () { PH.photo = ''; PH.cover = ''; phShow(null); });
   function clearShopForm() {
+    PH = {}; phShow(null);
     ['shopId', 'fShop', 'fOwner', 'fPhone', 'fLocation', 'fMap', 'fOpening', 'fDay'].forEach(function (id) { $(id).value = ''; });
   }
   function editShop(s) {
     clearShopForm();
     $('shopId').value = s.id; $('fShop').value = s.shopName || ''; $('fOwner').value = s.owner || '';
     $('fPhone').value = s.phone || ''; $('fLocation').value = s.location || ''; $('fMap').value = s.map || ''; $('fDay').value = (s.day == null ? '' : String(s.day)); $('fOpening').value = openingOf(s) || '';
+    phShow(s);
     openShopForm(true);
     $('shopForm').scrollIntoView({ block: 'center' });
   }
@@ -1131,6 +1174,8 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       opening: num($('fOpening').value) || 0
     };
     if (!data.shopName) { toast('Enter the shop name'); return; }
+    if (PH.photo !== undefined) data.photo = PH.photo;
+    if (PH.cover !== undefined) data.cover = PH.cover;
     var id = $('shopId').value;
     var btn = $('shopSave'); btn.disabled = true;
     var p;
@@ -1201,8 +1246,28 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
   function shopBalance(s) { var t = ledgerTotals(s.id); return r2(openingOf(s) + t.billed - t.paid); }
 
   var saleRows = [], rowSeq = 0;
+  function stockInfo(name) {
+    var pr = prodFind(name); if (!pr || pr.q == null || !window.__stockLeft) return null;
+    return { left: window.__stockLeft(pr), p: pr };
+  }
+  function stockCheck() {
+    var used = {}, anyBad = false;
+    saleRows.forEach(function (r) {
+      var nm = r.name.value.trim().toLowerCase(), si = nm ? stockInfo(r.name.value) : null, q = num(r.qty.value) || 0;
+      r.name.classList.remove('over'); r.qty.classList.remove('over'); r.over = false;
+      if (!si) { r.hint.textContent = nm ? 'Stock not tracked for this item' : ''; r.hint.className = 'sthint'; return; }
+      used[nm] = (used[nm] || 0) + q;
+      var left = Math.round(si.left * 100) / 100, rem = Math.round((si.left - used[nm]) * 100) / 100;
+      if (left <= 0) { r.hint.textContent = 'Out of stock - cannot sell'; r.hint.className = 'sthint bad'; r.over = true; }
+      else if (rem < 0) { r.hint.textContent = 'Only ' + left + ' in stock - you entered more'; r.hint.className = 'sthint bad'; r.over = true; }
+      else { r.hint.textContent = 'In stock: ' + left + (q > 0 ? '  |  selling ' + q + '  |  ' + rem + ' left after sale' : ''); r.hint.className = 'sthint ok'; }
+      if (r.over) { r.qty.classList.add('over'); anyBad = true; }
+    });
+    return anyBad;
+  }
   function updateSaleTotal() {
     var total = 0;
+    stockCheck();
     saleRows.forEach(function (r) {
       var q = num(r.qty.value), p = num(r.rate.value);
       var line = (q != null && p != null) ? r2(q * p) : 0;
@@ -1221,8 +1286,9 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     r.qty = h('input', { id: 'sQty' + n, inputmode: 'decimal', autocomplete: 'off', placeholder: 'Quantity', 'aria-label': 'Quantity' });
     r.rate = h('input', { id: 'sRate' + n, inputmode: 'decimal', autocomplete: 'off', placeholder: 'Price each (Rs)', 'aria-label': 'Price each' });
     r.line = h('b', { class: 'num' }, 'Rs 0');
+    r.hint = h('p', { class: 'sthint' });
     r.el = h('div', { class: 'item-row' },
-      r.name,
+      r.name, r.hint,
       h('div', { class: 'two' }, r.qty, r.rate),
       h('div', { class: 'row between' }, h('span', { class: 'muted small' }, 'Item total'), r.line,
         h('button', { class: 'btn sm danger', type: 'button', onclick: function () {
@@ -1271,6 +1337,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       items.push({ name: name, qty: q, price: p });
     });
     if (bad) { toast('Each item needs a name, quantity and price'); return; }
+    if (stockCheck()) { toast('Not enough stock - fix the red item'); return; }
     if (!items.length) { toast('Add at least one item'); return; }
     var total = r2(items.reduce(function (a, i) { return a + i.qty * i.price; }, 0));
     var paidTxt = $('sPaid').value.trim(), paid = num(paidTxt);
@@ -1348,8 +1415,10 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var s = shopById(S.openShop);
     if (!s) { closeShopPage(); return; }
     var hd = $('shopHead'); hd.textContent = '';
-    hd.append(h('button', { class: 'btn sm', type: 'button', onclick: closeShopPage }, 'Back to shops'),
-      h('h2', { style: 'margin:12px 0 0' }, s.shopName));
+    hd.append(h('button', { class: 'btn sm', type: 'button', onclick: closeShopPage }, 'Back to shops'));
+    if (s.cover || s.photo) { var cvd = h('div', { class: 'shcover' }); if (s.cover) cvd.style.backgroundImage = 'url(' + s.cover + ')'; hd.append(cvd); }
+    if (s.photo) { var avd = h('div', { class: 'shav' }); avd.style.backgroundImage = 'url(' + s.photo + ')'; hd.append(avd); }
+    hd.append(h('h2', { style: 'margin:12px 0 0' }, s.shopName));
     if (s.owner) hd.append(h('p', { class: 'muted', style: 'margin:0' }, s.owner));
     if (s.phone) hd.append(h('div', { class: 'row' }, h('span', { class: 'num' }, s.phone), copyBtn(s.phone), h('a', { href: 'tel:' + s.phone.replace(/\s+/g, '') }, 'Call')));
     var m = mapUrl(s);
@@ -2471,7 +2540,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       var t = document.createElement('span'); t.textContent = p.n + '  ·  ' + money(p.p);
       var wrap = document.createElement('div'); wrap.style.flex = '1'; wrap.appendChild(t);
       var left = stockLeft(p), sk = document.createElement('p'); sk.className = 'stk' + (left == null ? '' : left <= 0 ? ' bad' : ' ok');
-      sk.textContent = left == null ? 'Stock not tracked' : 'In stock: ' + (Math.round(left * 100) / 100) + (left <= 0 ? ' (finished)' : '');
+      sk.textContent = left == null ? 'Stock not tracked' : 'In stock: ' + (Math.round(left * 100) / 100) + (left <= 0 ? ' (finished)' : '') + '  |  Sold: ' + (Math.round((Number(p.q) - left) * 100) / 100) + '  |  Added: ' + p.q;
       wrap.appendChild(sk);
       var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'btn sm'; sb.textContent = left == null ? 'Set stock' : 'Stock';
       sb.addEventListener('click', function () {
