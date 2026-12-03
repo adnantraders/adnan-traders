@@ -66,7 +66,20 @@ jobs:
           for d in $RES/mipmap-*; do
             cp icon-192.png $d/ic_launcher.png
             cp icon-192.png $d/ic_launcher_round.png
-            cp icon-192.png $d/ic_launcher_foreground.png
+            rm -f $d/ic_launcher_foreground.png
+          done
+          # full round icon: black background + round logo filling the whole circle
+          if command -v magick >/dev/null 2>&1; then IM=magick; else IM=convert; fi
+          $IM icon-512.png -resize 304x304 -background none -gravity center -extent 432x432 $RES/mipmap-xxxhdpi/ic_launcher_foreground.png
+          mkdir -p $RES/mipmap-anydpi-v26
+          for n in ic_launcher ic_launcher_round; do
+            cat > $RES/mipmap-anydpi-v26/$n.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/black"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
           done
 
       - name: Signing key (same every time, so updates keep your data)
