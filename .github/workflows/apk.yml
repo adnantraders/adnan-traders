@@ -69,8 +69,14 @@ jobs:
             rm -f $d/ic_launcher_foreground.png
           done
           # full round icon: black background + round logo filling the whole circle
-          if command -v magick >/dev/null 2>&1; then IM=magick; else IM=convert; fi
-          $IM icon-512.png -resize 304x304 -background none -gravity center -extent 432x432 $RES/mipmap-xxxhdpi/ic_launcher_foreground.png
+          pip install pillow >/dev/null 2>&1 || pip install --break-system-packages pillow >/dev/null 2>&1 || true
+          python3 - <<PY
+          from PIL import Image
+          ic = Image.open("icon-512.png").convert("RGBA").resize((304, 304), Image.LANCZOS)
+          fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          fg.paste(ic, (64, 64), ic)
+          fg.save("$RES/mipmap-xxxhdpi/ic_launcher_foreground.png")
+          PY
           mkdir -p $RES/mipmap-anydpi-v26
           for n in ic_launcher ic_launcher_round; do
             cat > $RES/mipmap-anydpi-v26/$n.xml <<'XML'
