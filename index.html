@@ -373,7 +373,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 :root[data-accent="orange"][data-theme="dark"]{--accent:#FFAB91;--accent-soft:#4A2A20;--accent-ink:#3B1200;--bar:linear-gradient(135deg,#7A2208,#A8340F)}
 
 /* v2.2 receipt screen */
-#receiptBox{position:fixed;inset:0;z-index:900;background:linear-gradient(#B7E1CB,#FFFFFF 55%);display:flex;flex-direction:column}
+#receiptBox{position:fixed;inset:0;z-index:900;background:#EFEBE1;display:flex;flex-direction:column}
 #receiptBox[hidden]{display:none}
 .rcscroll{flex:1;overflow-y:auto;padding:14px 0 10px;-webkit-overflow-scrolling:touch}
 .rcscroll img{display:block;width:100%;max-width:520px;margin:0 auto}
@@ -771,7 +771,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.7';
+  var APP_VERSION = '2.8';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1510,80 +1510,95 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var d = parse(e.date), t = timeText(e);
     return (d.getDate() < 10 ? '0' : '') + d.getDate() + '-' + MONTHS[d.getMonth()] + '-' + d.getFullYear() + (t ? ', ' + t : '');
   }
-  function drawReceipt(s, e, after) {
-    var W = 720, pad = 64, items = e.type === 'sale' ? (e.items || []) : [];
-    var c = document.createElement('canvas'); c.width = W; c.height = 1500 + items.length * 74;
+  function drawReceipt(s, e, after) { var m = rcDraw(s, e, after, 0); return rcDraw(s, e, after, m.endY - 24); }
+  function rcDraw(s, e, after, CH) {
+    var W = 720, pad = 56, sale = e.type === 'sale', items = sale ? (e.items || []) : [];
+    var c = document.createElement('canvas'); c.width = W; var big = !CH; CH = CH || (1800 + items.length * 96); c.height = CH + 48;
     var g = c.getContext('2d');
-    var F = ' Roboto, "Segoe UI", Arial, sans-serif', INK = '#23232B', MUTE = '#4A4F57';
+    var F = ' Roboto, "Segoe UI", Arial, sans-serif', INK = '#1B1B22', MUTE = '#6A6F78', GOLD = '#C9962E', GOLD2 = '#F0D589', LINE = '#E7E2D6';
     function fit(t, maxW) { t = String(t); var cut = false; while (g.measureText(t).width > maxW && t.length > 3) { t = t.slice(0, -2); cut = true; } return cut ? t.trim() + '...' : t; }
-    var bg = g.createLinearGradient(0, 0, 0, 760); bg.addColorStop(0, '#B7E1CB'); bg.addColorStop(1, '#FFFFFF');
-    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, c.height); g.fillStyle = bg; g.fillRect(0, 0, W, 760);
-    var cardX = 28, cardW = W - 56, cg = g.createLinearGradient(0, 40, 0, 900); cg.addColorStop(0, 'rgba(255,255,255,0.55)'); cg.addColorStop(1, 'rgba(255,255,255,1)');
-    g.fillStyle = cg; g.fillRect(cardX, 40, cardW, c.height - 40);
-    /* gold coin with green tick */
-    var cx = W / 2, cy = 190, R = 82, rg = g.createRadialGradient(cx - 22, cy - 28, 10, cx, cy, R);
-    rg.addColorStop(0, '#F8E3A4'); rg.addColorStop(0.65, '#E0B65A'); rg.addColorStop(1, '#C48F2E');
-    g.shadowColor = 'rgba(120,80,10,0.35)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
-    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
-    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R - 6, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = '#0C6B33'; g.lineWidth = 26; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - 36, cy + 6); g.lineTo(cx - 8, cy + 36); g.lineTo(cx + 40, cy - 28); g.stroke();
-    g.strokeStyle = '#1FB35A'; g.lineWidth = 18; g.beginPath(); g.moveTo(cx - 36, cy + 4); g.lineTo(cx - 8, cy + 33); g.lineTo(cx + 40, cy - 30); g.stroke();
-    g.textAlign = 'center'; g.fillStyle = INK; g.font = '700 38px Roboto,' + F;
-    g.fillText(e.type === 'sale' ? 'Bill Created' : 'Payment Received', W / 2, 340);
-    g.fillStyle = MUTE; g.font = '400 24px' + F;
-    g.fillText(fit(e.type === 'sale' ? 'Thank you for shopping with ' + bizName() : 'Thank you. Payment received by ' + bizName(), W - 2 * pad), W / 2, 380);
+    function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    var bi = bizInfo(), cx0 = 24, cw = W - 48, top = 24, y;
+    g.fillStyle = '#EFEBE1'; g.fillRect(0, 0, W, c.height);
+    /* card */
+    g.save(); g.shadowColor = 'rgba(60,45,10,0.18)'; g.shadowBlur = 24; g.shadowOffsetY = 8; g.fillStyle = '#FFFFFF'; rr(cx0, top, cw, CH, 28); g.fill(); g.restore();
+    /* dark header */
+    g.save(); rr(cx0, top, cw, CH, 28); g.clip();
+    var hg = g.createLinearGradient(0, top, W, top + 300); hg.addColorStop(0, '#0E0E12'); hg.addColorStop(1, '#262028');
+    g.fillStyle = hg; g.fillRect(cx0, top, cw, 300);
+    var gl = g.createLinearGradient(cx0, 0, cx0 + cw, 0); gl.addColorStop(0, GOLD); gl.addColorStop(0.5, GOLD2); gl.addColorStop(1, GOLD);
+    g.fillStyle = gl; g.fillRect(cx0, top + 300, cw, 6);
+    g.restore();
+    /* monogram */
+    var mx = W / 2, my = top + 84, R = 46, mg = g.createLinearGradient(mx - R, my - R, mx + R, my + R); mg.addColorStop(0, GOLD2); mg.addColorStop(1, GOLD);
+    g.fillStyle = '#0E0E12'; g.beginPath(); g.arc(mx, my, R + 6, 0, 7); g.fill();
+    g.strokeStyle = mg; g.lineWidth = 5; g.beginPath(); g.arc(mx, my, R, 0, 7); g.stroke();
+    g.textAlign = 'center'; g.fillStyle = mg; g.font = '700 38px Georgia, serif'; g.fillText('AT', mx, my + 13);
+    g.fillStyle = GOLD2; g.font = '700 40px' + F; g.fillText(fit(bizName(), W - 2 * pad - 20), W / 2, top + 184);
+    g.fillStyle = 'rgba(255,255,255,0.65)'; g.font = '400 22px' + F;
+    var sub = [bi.phone, bi.addr].filter(Boolean).join('  |  '); if (sub) g.fillText(fit(sub, W - 2 * pad - 20), W / 2, top + 220);
+    /* title pill */
+    var title = sale ? 'SALE RECEIPT' : 'PAYMENT RECEIPT'; g.font = '700 22px' + F;
+    var tw = g.measureText(title).width + 56; g.fillStyle = gl; rr(W / 2 - tw / 2, top + 244, tw, 44, 22); g.fill();
+    g.fillStyle = '#1A1405'; g.fillText(title, W / 2, top + 274);
+    y = top + 306 + 46;
+    /* status chip */
+    var due = after > 0, label = sale ? (due ? 'BALANCE DUE' : 'PAID IN FULL') : 'PAYMENT RECEIVED';
+    var chipCol = sale && due ? '#B3261E' : '#1F7A4D', chipBg = sale && due ? '#FCE8E6' : '#E3F4EA';
+    g.font = '700 22px' + F; var cwid = g.measureText(label).width + 64; g.fillStyle = chipBg; rr(W / 2 - cwid / 2, y, cwid, 46, 23); g.fill();
+    g.fillStyle = chipCol; g.beginPath(); g.arc(W / 2 - cwid / 2 + 24, y + 23, 7, 0, 7); g.fill();
+    g.textAlign = 'center'; g.fillText(label, W / 2 + 10, y + 31);
+    y += 46 + 20;
     g.textAlign = 'left';
-    var y = 440;
-    function rule() { g.strokeStyle = '#D4D8DC'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke(); y += 46; }
-    function head(t) { g.textAlign = 'left'; g.font = '700 26px' + F; g.fillStyle = INK; g.fillText(t, pad, y); y += 48; }
-    function row(label, value, o) {
+    function dash() { g.save(); g.setLineDash([8, 8]); g.strokeStyle = '#D9D3C3'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke(); g.restore(); y += 40; }
+    function kv(label, value, o) {
       o = o || {};
-      g.textAlign = 'left'; g.font = '400 26px' + F; g.fillStyle = INK; g.fillText(label, pad, y);
-      g.textAlign = 'right'; g.font = (o.bold ? '700' : '500') + ' 27px' + F; g.fillStyle = o.color || INK;
-      g.fillText(fit(value, W - 2 * pad - 210), W - pad, y); g.textAlign = 'left'; y += 48;
+      g.textAlign = 'left'; g.font = '400 24px' + F; g.fillStyle = MUTE; g.fillText(label, pad, y);
+      g.textAlign = 'right'; g.font = (o.bold ? '700' : '500') + ' 26px' + F; g.fillStyle = o.color || INK;
+      g.fillText(fit(value, W - 2 * pad - 200), W - pad, y); g.textAlign = 'left'; y += 46;
     }
-    rule();
-    row('Transaction ID', '#' + txnId(e), { bold: true });
-    row('Date & Time', stampText(e));
-    row('Type', e.type === 'sale' ? 'Sale' : 'Payment');
-    if (e.type !== 'sale' && e.method) row('Payment Method', e.method);
-    y -= 6; rule();
-    head('Customer');
-    row('Name', s.shopName);
-    if (s.phone) row('Phone Number', s.phone);
-    y -= 6; rule();
-    head('Issued by');
-    row('Name', bizName());
-    var bi = bizInfo();
-    if (bi.phone) row('Phone Number', bi.phone);
-    y -= 6; rule();
-    if (e.type === 'sale') {
-      head('Items');
-      items.forEach(function (i) {
-        g.textAlign = 'left'; g.font = '500 26px' + F; g.fillStyle = INK; g.fillText(fit(i.name, W - 2 * pad - 200), pad, y);
-        g.textAlign = 'right'; g.font = '500 26px' + F; g.fillText(money(r2(i.qty * i.price)), W - pad, y);
-        g.textAlign = 'left'; g.font = '400 22px' + F; g.fillStyle = MUTE; g.fillText(qtyText(i.qty) + ' x ' + money(i.price), pad, y + 30);
-        y += 74;
+    function sect(t) { g.textAlign = 'left'; g.fillStyle = GOLD; g.font = '700 21px' + F; g.fillText(t.toUpperCase().split('').join(String.fromCharCode(8202)), pad, y); y += 40; }
+    dash();
+    kv('Receipt No.', '#' + txnId(e), { bold: true });
+    kv('Date', stampText(e));
+    if (!sale && e.method) kv('Payment method', e.method);
+    y -= 6; dash();
+    sect('Billed to');
+    g.textAlign = 'left'; g.font = '700 32px' + F; g.fillStyle = INK; g.fillText(fit(s.shopName, W - 2 * pad), pad, y); y += 40;
+    if (s.owner) { g.font = '400 24px' + F; g.fillStyle = MUTE; g.fillText(fit(s.owner, W - 2 * pad), pad, y); y += 36; }
+    if (s.phone) { g.font = '400 24px' + F; g.fillStyle = MUTE; g.fillText(s.phone, pad, y); y += 36; }
+    y += 4; dash();
+    if (sale) {
+      sect('Items');
+      g.fillStyle = '#F6F1E3'; rr(pad - 14, y - 28, W - 2 * pad + 28, 44, 10); g.fill();
+      g.font = '700 20px' + F; g.fillStyle = MUTE; g.textAlign = 'left'; g.fillText('ITEM', pad, y + 2);
+      g.textAlign = 'right'; g.fillText('AMOUNT', W - pad, y + 2); g.textAlign = 'left'; y += 52;
+      items.forEach(function (i, n) {
+        if (n % 2) { g.fillStyle = '#FBF9F3'; rr(pad - 14, y - 32, W - 2 * pad + 28, 84, 10); g.fill(); }
+        g.textAlign = 'left'; g.font = '600 26px' + F; g.fillStyle = INK; g.fillText(fit(i.name, W - 2 * pad - 210), pad, y);
+        g.textAlign = 'right'; g.font = '700 26px' + F; g.fillText(money(r2(i.qty * i.price)), W - pad, y);
+        g.textAlign = 'left'; g.font = '400 22px' + F; g.fillStyle = MUTE; g.fillText(qtyText(i.qty) + '  x  ' + money(i.price), pad, y + 32);
+        y += 84;
       });
-      y -= 14; rule();
+      y += 6; dash();
     }
-    head('Charges');
-    if (e.type === 'sale') { row('Bill Amount', money(e.total)); row('Paid', money(e.paid)); }
-    else { row('Amount', money(e.amount)); if (e.note) row('Note', e.note); }
-    row('Fee', 'Rs. 0');
-    y -= 6; rule();
-    g.textAlign = 'left'; g.font = '700 32px' + F; g.fillStyle = INK; g.fillText('Total Amount', pad, y + 2);
-    g.textAlign = 'right'; g.fillText(money(e.type === 'sale' ? e.total : e.amount), W - pad, y + 2); y += 62;
-    g.font = '600 27px' + F; g.textAlign = 'left'; g.fillStyle = INK; g.fillText('Balance remaining', pad, y);
-    g.textAlign = 'right'; g.font = '700 28px' + F; g.fillStyle = after > 0 ? '#B3261E' : '#1F7A4D'; g.fillText(money(after), W - pad, y); y += 56;
-    g.textAlign = 'center'; g.font = '400 22px' + F; g.fillStyle = MUTE;
-    if (bi.addr) { g.fillText(fit(bi.addr, W - 2 * pad), W / 2, y); y += 36; }
-    g.fillText('Generated by Adnan Traders app', W / 2, y);
+    /* totals */
+    if (sale) { kv('Bill total', money(e.total), { bold: true }); kv('Paid now', money(e.paid), { color: '#1F7A4D', bold: true }); }
+    else { kv('Amount received', money(e.amount), { bold: true, color: '#1F7A4D' }); if (e.note) kv('Note', e.note); }
+    y += 6;
+    var bx = pad - 14, bw = W - 2 * pad + 28, bh = 108, balCol = due ? '#B3261E' : '#1F7A4D';
+    g.fillStyle = due ? '#FCE8E6' : '#E3F4EA'; rr(bx, y, bw, bh, 20); g.fill();
+    g.textAlign = 'left'; g.font = '600 24px' + F; g.fillStyle = INK; g.fillText('Balance remaining', pad + 6, y + 46);
+    g.font = '400 20px' + F; g.fillStyle = MUTE; g.fillText(due ? 'Still to be paid' : 'Account clear', pad + 6, y + 78);
+    g.textAlign = 'right'; g.font = '700 40px' + F; g.fillStyle = balCol; g.fillText(money(after), W - pad - 6, y + 68);
+    y += bh + 46;
+    /* footer */
+    dash();
+    g.textAlign = 'center'; g.fillStyle = INK; g.font = '700 28px' + F; g.fillText('Thank you for your business', W / 2, y); y += 40;
+    g.fillStyle = MUTE; g.font = '400 20px' + F; g.fillText('Generated by Adnan Traders app', W / 2, y); y += 30;
     g.textAlign = 'left';
-    var out = document.createElement('canvas'); out.width = W; out.height = y + 50;
-    var og = out.getContext('2d'); og.fillStyle = '#FFFFFF'; og.fillRect(0, 0, W, out.height); og.drawImage(c, 0, 0);
-    return out;
+    if (big) return { endY: y + 24 };
+    return c;
   }
   function prepReceipt(s, e, after) {
     var c = drawReceipt(s, e, after);
