@@ -406,6 +406,45 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 .sthint{font-size:13px;margin:2px 0 0;color:var(--muted)}
 .sthint.ok{color:#188038}.sthint.bad{color:#d93025;font-weight:600}
 .item-row input.over{border-color:#d93025!important;color:#d93025;background:rgba(217,48,37,.08)}
+/* v2.8 compact layout */
+.top .brand{gap:14px;min-width:0;flex:1}
+.top .brand>span:last-child{min-width:0;display:block}
+.top .logo{width:62px;height:62px}
+#bizTitle{display:block;font-size:21px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.01em}
+.top .brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;font-size:12px;margin-top:2px}
+.top .sync{font-size:10.5px;opacity:.92;max-width:62px;line-height:1.2;gap:5px}
+.top .sync i{width:7px;height:7px}
+.setrow{padding:8px 12px;gap:12px}
+.setrow .ic{width:38px;height:38px;border-radius:10px}
+.setrow .tx small{display:none}
+#setMenu{gap:8px}
+#shopList{display:grid;gap:8px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(60,64,67,.12);cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+.srow:active{transform:scale(.99)}
+.srow .mini{width:44px;height:44px;margin:0;font-size:18px}
+.srow .nm{flex:1;min-width:0;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .bal{font-weight:700;font-size:14px;white-space:nowrap}
+.srow .bal.owe{color:var(--bad)}.srow .bal.ok{color:var(--good)}
+.srow .chv{color:var(--muted);flex:none}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 6px;font-weight:700;font-size:14px;color:var(--muted)}
+.dh small{font-weight:500;font-size:12px}
+.hwrap{margin-bottom:6px}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.hrow .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;flex:none}
+.hrow .tag.s{background:#FEF3E0;color:#B06000}.hrow .tag.p{background:#E3F4EA;color:#188038}.hrow .tag.v{background:#E8F0FE;color:#1A73E8}
+.hrow .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.hrow b{white-space:nowrap;font-size:14px}
+.hrow .chv{color:var(--muted);transition:transform .15s;flex:none}
+.hwrap.open .chv{transform:rotate(90deg)}
+.hwrap .hdet{display:none;margin:6px 0 0}
+.hwrap.open .hdet{display:block}
+.shcover,.shav{cursor:pointer}
+.shcover{position:relative;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.camb{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.58);color:#fff;display:grid;place-items:center}
+.shav .camb{width:26px;height:26px;right:-2px;bottom:-2px;border:2px solid var(--surface)}
+.shav{overflow:visible}
+.shav .shi{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;overflow:hidden}
+.rcno{color:var(--muted);font-size:12px;margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -771,7 +810,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.8';
+  var APP_VERSION = '2.9';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1023,30 +1062,12 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     else { var tot = list.reduce(function (a, s) { return a + Math.max(0, shopBalance(s)); }, 0); di.textContent = DAYFULL[+dayFilter] + ': ' + plural(list.length, 'shop', 'shops') + (tot ? ' | Total owed ' + money(tot) : ''); }
     if (!list.length) { box.append(emptyBox(dayFilter === 'owing' ? 'Nobody owes you' : dayFilter === 'all' || q ? 'No match found' : 'No shops on ' + DAYFULL[+dayFilter], dayFilter === 'owing' ? 'All accounts are settled.' : dayFilter === 'all' || q ? 'Try a different word.' : 'Open Edit on a shop and choose its weekly visit day.')); return; }
     list.forEach(function (s) {
-      var card = h('div', { class: 'card' });
-      var lv = lastVisit(s.id);
-      card.append(h('div', { class: 'row between' },
-        h('p', { class: 'title' }, (function () { var m = h('span', { class: 'mini' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase()); if (s.photo) m.style.backgroundImage = 'url(' + s.photo + ')'; return m; })(), s.shopName),
-        shopBalance(s) > 0 ? h('span', { class: 'pill bad' }, 'Owes ' + money(shopBalance(s))) : h('span', { class: 'pill good' }, 'Settled')
-      ));
-      if (shopDay(s) !== '') card.append(h('p', { class: 'small', style: 'margin:0;color:var(--accent);font-weight:500' }, 'Visit day: ' + DAYFULL[+shopDay(s)]));
-      if (s.owner) card.append(h('p', { class: 'muted', style: 'margin:0' }, s.owner));
-      if (s.phone) card.append(h('div', { class: 'row' }, h('span', { class: 'num' }, s.phone), copyBtn(s.phone), h('a', { href: 'tel:' + s.phone.replace(/\s+/g, '') }, 'Call')));
-      var m = mapUrl(s);
-      if (s.location || m) {
-        var r = h('div', { class: 'row small' }, s.location ? h('span', {}, s.location) : null);
-        if (m) r.append(h('a', { href: m, target: '_blank', rel: 'noopener noreferrer' }, 'Open in maps'));
-        card.append(r);
-      }
-      card.append(h('p', { class: 'muted small', style: 'margin:2px 0' }, lv ? 'Last visit: ' + dayLabel(lv) : 'No visits yet'));
-      card.append(h('div', { class: 'row', style: 'margin-top:6px' },
-        h('button', { class: 'btn sm primary', type: 'button', onclick: function () { openShopPage(s.id); } }, 'Open account'),
-        h('button', { class: 'btn sm', type: 'button', onclick: function () { startVisit(s.id); } }, 'Log visit'),
-        shopBalance(s) > 0 ? h('button', { class: 'btn sm', type: 'button', onclick: function () { remind(s); } }, 'Remind') : null,
-        h('button', { class: 'btn sm', type: 'button', onclick: function () { editShop(s); } }, 'Edit'),
-        twoStep('Delete', 'danger', function () { delShop(s); })
-      ));
-      box.append(card);
+      var bal = shopBalance(s), av = h('span', { class: 'mini' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase());
+      if (s.photo) av.style.backgroundImage = 'url(' + s.photo + ')';
+      box.append(h('button', { class: 'srow', type: 'button', onclick: function () { openShopPage(s.id); } },
+        av, h('span', { class: 'nm' }, s.shopName),
+        h('span', { class: 'bal ' + (bal > 0 ? 'owe' : 'ok') }, bal > 0 ? money(bal) : 'Settled'),
+        h('span', { class: 'chv' }, '\u203A')));
     });
   }
   function renderShopSelect() {
@@ -1072,19 +1093,25 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
         h('h3', { style: 'margin:0' }, weekLabel(k)),
         h('span', { class: 'pill good num' }, money(total))
       ));
-      var list = h('div', { class: 'list' });
-      vs.forEach(function (v) {
-        var card = h('div', { class: 'card' });
-        card.append(h('div', { class: 'row between' },
-          h('p', { class: 'title' }, v.shopName || 'Shop'),
-          h('b', { class: 'num' }, money(v.collected))
-        ));
-        card.append(h('p', { class: 'muted small', style: 'margin:0' }, dayLabel(v.date) + (v.remaining != null ? ' | Balance ' + money(v.remaining) : '')));
-        if (v.note) card.append(h('p', { class: 'small', style: 'margin:2px 0' }, v.note));
-        card.append(h('div', { style: 'margin-top:6px' }, twoStep('Delete', 'danger', function () { delVisit(v); })));
-        list.append(card);
+      var vd = {}; vs.forEach(function (v) { (vd[v.date] = vd[v.date] || []).push(v); });
+      Object.keys(vd).sort().reverse().forEach(function (dt) {
+        var gv = vd[dt], dtot = gv.reduce(function (a, v) { return a + (Number(v.collected) || 0); }, 0);
+        box.append(h('div', { class: 'dh' }, h('span', {}, dayLabel(dt)), h('small', {}, plural(gv.length, 'visit', 'visits') + (dtot ? ' | ' + money(dtot) : ''))));
+        gv.forEach(function (v) {
+          var wrap = h('div', { class: 'hwrap' }), det = null;
+          var row = h('button', { class: 'hrow', type: 'button', onclick: function () {
+            if (!det) {
+              var card = h('div', { class: 'card' });
+              card.append(h('p', { class: 'muted small', style: 'margin:0' }, dayLabel(v.date) + (v.remaining != null ? ' | Balance ' + money(v.remaining) : '')));
+              if (v.note) card.append(h('p', { class: 'small', style: 'margin:2px 0' }, v.note));
+              card.append(h('div', { style: 'margin-top:6px' }, twoStep('Delete', 'danger', function () { delVisit(v); })));
+              det = h('div', { class: 'hdet' }, card); wrap.append(det);
+            }
+            wrap.classList.toggle('open');
+          } }, h('span', { class: 'tag v' }, 'Visit'), h('span', { class: 'tx' }, v.shopName || 'Shop'), h('b', { class: 'num' }, money(v.collected)), h('span', { class: 'chv' }, '\u203A'));
+          wrap.append(row); box.append(wrap);
+        });
       });
-      box.append(list);
     });
   }
 
@@ -1217,7 +1244,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       remaining: remaining, note: $('vNote').value.trim(), ts: Date.now()
     }).then(function () {
       if (!collected) return;
-      return root.collection('entries').doc().set({ shopId: shop.id, shopName: shop.shopName, type: 'payment', amount: collected, date: date, note: 'Collected on visit', visitId: visitRef.id, ts: Date.now() });
+      return root.collection('entries').doc().set({ shopId: shop.id, shopName: shop.shopName, no: nextNo(), type: 'payment', amount: collected, date: date, note: 'Collected on visit', visitId: visitRef.id, ts: Date.now() });
     }).then(function () {
       if (!items) return;
       return root.collection('orders').doc().set({ shopId: shop.id, shopName: shop.shopName, items: items, due: due, done: false, ts: Date.now() });
@@ -1343,7 +1370,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var paidTxt = $('sPaid').value.trim(), paid = num(paidTxt);
     if (paidTxt && (paid == null || paid < 0)) { toast('Enter the paid amount as a number'); return; }
     var btn = $('saleSave'); btn.disabled = true;
-    S.root.collection('entries').doc().set({ shopId: s.id, shopName: s.shopName, type: 'sale', date: $('sDate').value || today(), items: items, total: total, paid: paid || 0, note: $('sNote').value.trim(), ts: Date.now() })
+    S.root.collection('entries').doc().set({ shopId: s.id, shopName: s.shopName, no: nextNo(), type: 'sale', date: $('sDate').value || today(), items: items, total: total, paid: paid || 0, note: $('sNote').value.trim(), ts: Date.now() })
       .then(function () { resetSaleForm(); toast('Sale saved'); }, failed).then(function () { btn.disabled = false; });
   });
   $('payForm').addEventListener('submit', function (e) {
@@ -1353,7 +1380,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var amt = num($('pAmount').value);
     if (amt == null || amt <= 0) { toast('Enter the amount received'); return; }
     var btn = $('paySave'); btn.disabled = true;
-    var entry = { shopId: s.id, shopName: s.shopName, type: 'payment', amount: amt, method: payMethod, date: $('pDate').value || today(), note: $('pNote').value.trim(), ts: Date.now() };
+    var entry = { no: nextNo(), shopId: s.id, shopName: s.shopName, type: 'payment', amount: amt, method: payMethod, date: $('pDate').value || today(), note: $('pNote').value.trim(), ts: Date.now() };
     var after = r2(shopBalance(s) - amt);
     S.root.collection('entries').doc().set(entry)
       .then(function () { resetPayForm(); toast('Payment saved'); showReceipt(s, entry, after); }, failed).then(function () { btn.disabled = false; });
@@ -1375,6 +1402,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 
   function entryCard(e, after) {
     var card = h('div', { class: 'card' });
+    card.append(h('p', { class: 'rcno' }, 'Receipt No. #' + rcLabel(e)));
     if (e.type === 'sale') {
       var left = r2((Number(e.total) || 0) - (Number(e.paid) || 0));
       card.append(h('div', { class: 'row between' }, h('span', { class: 'pill warn' }, 'Sale'), h('span', { class: 'muted small' }, dayLabel(e.date))));
@@ -1409,6 +1437,18 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     return card;
   }
 
+  function pickShopPhoto(kind, s) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      if (needDb()) return;
+      phResize(f, kind === 'cover' ? 900 : 256, kind === 'cover' ? 400 : 256, function (d) {
+        var o = {}; o[kind] = d;
+        S.root.collection('shops').doc(s.id).update(o).then(function () { toast(kind === 'cover' ? 'Cover photo updated' : 'Profile photo updated'); }, failed);
+      });
+    });
+    inp.click();
+  }
   function renderShopPage() {
     if (!S.openShop) return;
     fillStmt();
@@ -1416,8 +1456,15 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     if (!s) { closeShopPage(); return; }
     var hd = $('shopHead'); hd.textContent = '';
     hd.append(h('button', { class: 'btn sm', type: 'button', onclick: closeShopPage }, 'Back to shops'));
-    if (s.cover || s.photo) { var cvd = h('div', { class: 'shcover' }); if (s.cover) cvd.style.backgroundImage = 'url(' + s.cover + ')'; hd.append(cvd); }
-    if (s.photo) { var avd = h('div', { class: 'shav' }); avd.style.backgroundImage = 'url(' + s.photo + ')'; hd.append(avd); }
+    var CAM = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
+    function camb() { var c = h('span', { class: 'camb' }); c.innerHTML = CAM; return c; }
+    var cvd = h('div', { class: 'shcover', role: 'button', 'aria-label': 'Change cover photo', onclick: function () { pickShopPhoto('cover', s); } }, s.cover ? null : 'Tap to add cover photo');
+    if (s.cover) cvd.style.backgroundImage = 'url(' + s.cover + ')';
+    cvd.append(camb()); hd.append(cvd);
+    var avi = h('span', { class: 'shi' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase());
+    if (s.photo) { avi.style.backgroundImage = 'url(' + s.photo + ')'; avi.style.backgroundSize = 'cover'; avi.style.backgroundPosition = 'center'; }
+    var avd = h('div', { class: 'shav', role: 'button', 'aria-label': 'Change profile photo', onclick: function () { pickShopPhoto('photo', s); } }, avi, camb());
+    hd.append(avd);
     hd.append(h('h2', { style: 'margin:12px 0 0' }, s.shopName));
     if (s.owner) hd.append(h('p', { class: 'muted', style: 'margin:0' }, s.owner));
     if (s.phone) hd.append(h('div', { class: 'row' }, h('span', { class: 'num' }, s.phone), copyBtn(s.phone), h('a', { href: 'tel:' + s.phone.replace(/\s+/g, '') }, 'Call')));
@@ -1429,7 +1476,9 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     }
     hd.append(h('div', { class: 'row', style: 'margin-top:8px' },
       h('button', { class: 'btn sm primary', type: 'button', onclick: function () { startVisit(s.id); } }, 'Log visit'),
-      h('button', { class: 'btn sm', type: 'button', onclick: function () { closeShopPage(); editShop(s); } }, 'Edit shop')));
+      shopBalance(s) > 0 ? h('button', { class: 'btn sm', type: 'button', onclick: function () { remind(s); } }, 'Remind') : null,
+      h('button', { class: 'btn sm', type: 'button', onclick: function () { closeShopPage(); editShop(s); } }, 'Edit shop'),
+      twoStep('Delete', 'danger', function () { delShop(s); })));
 
     var t = ledgerTotals(s.id), op = openingOf(s), bal = r2(op + t.billed - t.paid);
     var st = $('shopStats'); st.textContent = '';
@@ -1471,8 +1520,25 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     });
     var lg = $('shopLedger'); lg.textContent = '';
     if (!rows.length && !op) { lg.append(emptyBox('No sales or payments yet', 'Use Add a sale above to record what you gave, its price and what was paid.')); return; }
-    var box = h('div', { class: 'list' });
-    rows.reverse().forEach(function (r) { box.append(entryCard(r.e, r.after)); });
+    var box = h('div', {});
+    var rev = rows.slice().reverse();
+    var byDate = {}; rev.forEach(function (r) { (byDate[r.e.date] = byDate[r.e.date] || []).push(r); });
+    Object.keys(byDate).sort().reverse().forEach(function (dt) {
+      var gr = byDate[dt], sold = 0, got = 0;
+      gr.forEach(function (r) { if (r.e.type === 'sale') { sold += Number(r.e.total) || 0; got += Number(r.e.paid) || 0; } else got += Number(r.e.amount) || 0; });
+      box.append(h('div', { class: 'dh' }, h('span', {}, fullDate(dt)), h('small', {}, plural(gr.length, 'entry', 'entries') + (sold ? ' | Sold ' + money(sold) : '') + (got ? ' | Got ' + money(got) : ''))));
+      gr.forEach(function (r) {
+        var e = r.e, sale = e.type === 'sale', det = null;
+        var txt = sale ? (e.items || []).map(function (i) { return i.name + ' \u00d7' + qtyText(i.qty); }).join(', ') : 'Payment' + (e.method ? ' - ' + e.method : '');
+        var wrap = h('div', { class: 'hwrap' });
+        var row = h('button', { class: 'hrow', type: 'button', onclick: function () {
+          if (!det) { det = h('div', { class: 'hdet' }, entryCard(e, r.after)); wrap.append(det); }
+          wrap.classList.toggle('open');
+        } }, h('span', { class: 'tag ' + (sale ? 's' : 'p') }, sale ? 'Sale' : 'Paid'), h('span', { class: 'tx' }, txt),
+          h('b', { class: 'num', style: 'color:' + (sale ? 'inherit' : 'var(--good)') }, money(sale ? e.total : e.amount)), h('span', { class: 'chv' }, '\u203A'));
+        wrap.append(row); box.append(wrap);
+      });
+    });
     if (op) box.append(h('div', { class: 'card' }, h('div', { class: 'line' }, h('span', {}, 'Old balance brought forward'), h('b', { class: 'num' }, money(op)))));
     lg.append(box);
   }
@@ -1490,16 +1556,25 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
   function bizInfo() { try { var o = JSON.parse(localStorage.getItem('adnan-traders-bizinfo') || '{}'); return { phone: String(o.phone || '').trim(), addr: String(o.addr || '').trim() }; } catch (e) { return { phone: '', addr: '' }; } }
   function bizName() { try { return (localStorage.getItem('adnan-traders-biz') || '').trim() || 'Adnan Traders'; } catch (e) { return 'Adnan Traders'; } }
   function timeText(e) { try { return e && e.ts ? new Date(e.ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''; } catch (x) { return ''; } }
+  function rcNo(e) {
+    if (e && e.no) return Number(e.no);
+    var leg = S.entries.filter(function (x) { return !x.no; }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0) || String(a.id).localeCompare(String(b.id)); });
+    for (var i = 0; i < leg.length; i++) if (leg[i].id === (e && e.id)) return i + 1;
+    return leg.length + 1;
+  }
+  function nextNo() { var m = 0, leg = 0; S.entries.forEach(function (x) { if (x.no) m = Math.max(m, Number(x.no) || 0); else leg++; }); return Math.max(m, leg) + 1; }
+  function rcLabel(e) { var n = String(rcNo(e)); return n.length < 3 ? ('00' + n).slice(-3) : n; }
   function txnId(e) { var k = e && e.ts ? Number(e.ts).toString(36).toUpperCase().slice(-7) : String((e && e.id) || '').toUpperCase().slice(-7); return 'AT-' + (k || '0000000'); }
   function receiptText(s, e, after) {
     var L = [bizName(), e.type === 'sale' ? 'Sale receipt' : 'Payment receipt', 'Shop: ' + s.shopName, 'Date: ' + fullDate(e.date)];
     var tm = timeText(e); if (tm) L.push('Time: ' + tm);
-    L.push('Txn ID: ' + txnId(e)); if (e.type !== 'sale' && e.method) L.push('Method: ' + e.method); L.push('');
+    L.push('Receipt No: #' + rcLabel(e)); if (e.type !== 'sale' && e.method) L.push('Method: ' + e.method); L.push('');
+    var bef = r2(e.type === 'sale' ? after - (Number(e.total) || 0) + (Number(e.paid) || 0) : after + (Number(e.amount) || 0));
     if (e.type === 'sale') {
       (e.items || []).forEach(function (i) { L.push(i.name + ' x ' + qtyText(i.qty) + ' @ ' + money(i.price) + ' = ' + money(r2(i.qty * i.price))); });
-      L.push('', 'Bill total: ' + money(e.total), 'Paid: ' + money(e.paid));
+      L.push('', 'Previous balance: ' + money(bef), 'New items total: ' + money(e.total), 'Total payable: ' + money(r2(bef + (Number(e.total) || 0))), 'Paid now: ' + money(e.paid));
     } else {
-      L.push('Payment received: ' + money(e.amount));
+      L.push('Previous balance: ' + money(bef), 'Payment received: ' + money(e.amount));
       if (e.note) L.push('Note: ' + e.note);
     }
     L.push('Balance remaining: ' + money(after), '', 'Thank you.');
@@ -1559,7 +1634,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     }
     function sect(t) { g.textAlign = 'left'; g.fillStyle = GOLD; g.font = '700 21px' + F; g.fillText(t.toUpperCase().split('').join(String.fromCharCode(8202)), pad, y); y += 40; }
     dash();
-    kv('Receipt No.', '#' + txnId(e), { bold: true });
+    kv('Receipt No.', '#' + rcLabel(e), { bold: true });
     kv('Date', stampText(e));
     if (!sale && e.method) kv('Payment method', e.method);
     y -= 6; dash();
@@ -1583,8 +1658,18 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       y += 6; dash();
     }
     /* totals */
-    if (sale) { kv('Bill total', money(e.total), { bold: true }); kv('Paid now', money(e.paid), { color: '#1F7A4D', bold: true }); }
-    else { kv('Amount received', money(e.amount), { bold: true, color: '#1F7A4D' }); if (e.note) kv('Note', e.note); }
+    var bef = r2(sale ? after - (Number(e.total) || 0) + (Number(e.paid) || 0) : after + (Number(e.amount) || 0));
+    function solid() { g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y - 32); g.lineTo(W - pad, y - 32); g.stroke(); }
+    kv('Previous balance', money(bef), { bold: true });
+    if (sale) {
+      kv('New items total', '+ ' + money(e.total));
+      y += 12; solid();
+      kv('Total payable', money(r2(bef + (Number(e.total) || 0))), { bold: true });
+      kv('Paid now', '- ' + money(e.paid), { color: '#1F7A4D', bold: true });
+    } else {
+      kv('Payment received', '- ' + money(e.amount), { bold: true, color: '#1F7A4D' });
+      if (e.note) kv('Note', e.note);
+    }
     y += 6;
     var bx = pad - 14, bw = W - 2 * pad + 28, bh = 108, balCol = due ? '#B3261E' : '#1F7A4D';
     g.fillStyle = due ? '#FCE8E6' : '#E3F4EA'; rr(bx, y, bw, bh, 20); g.fill();
@@ -1712,8 +1797,18 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     });
   }
   $('rcClose').addEventListener('click', function () { $('receiptBox').hidden = true; });
+  function saveToGallery(name, b64) {
+    var FS = nativePlugins().FS, path = 'Pictures/Adnan Traders/' + name;
+    function write() { return FS.writeFile({ path: path, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true }); }
+    return write().catch(function () { return Promise.resolve(FS.requestPermissions ? FS.requestPermissions() : null).then(write); })
+      .then(function () { toast('Saved in Gallery (Pictures > Adnan Traders)'); },
+        function () { toast('Gallery is blocked, opening the share menu'); return nativeShare(name, b64, name).catch(function () {}); });
+  }
   $('rcSave').addEventListener('click', function () {
-    receiptFile(true).then(function (r) { saveBlob(r.name, r.blob); toast('Receipt image saved in your gallery'); }, function () { toast('Could not make the image'); });
+    receiptFile(true).then(function (r) {
+      if (!NATIVE) { saveBlob(r.name, r.blob); toast('Receipt image saved'); return; }
+      return blobToB64(r.blob).then(function (b) { return saveToGallery(r.name, b); });
+    }).catch(function () { toast('Could not make the image'); });
   });
   function shareReceipt() {
     if (!S.rc || S.sharing) return;
@@ -2055,7 +2150,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var TABICON = { today: 'today', shops: 'shops', visits: 'visits', backup: 'gear' };
 
     function profNow() { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || '{}') || {}; } catch (e) { return {}; } }
-    function subtitle() { var n = String(profNow().name || '').trim().split(/\s+/)[0]; return greeting() + (n ? ', ' + n : '') + ' \u00b7 ' + new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+    function subtitle() { var n = String(profNow().name || '').trim().toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); return 'Welcome' + (n ? ' ' + n : '') + ' \u00b7 ' + new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
     window.addEventListener('settings-changed', function () { var sm = document.querySelector('#brand small'); if (sm) sm.textContent = subtitle(); });
     function decorateHeader() {
       var brand = document.getElementById('brand');
