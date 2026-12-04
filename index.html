@@ -445,6 +445,61 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 .shav{overflow:visible}
 .shav .shi{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;overflow:hidden}
 .rcno{color:var(--muted);font-size:12px;margin:0 0 4px}
+/* v2.9 */
+:root[data-accent="teal"]{--accent:#00796B;--accent-soft:#E0F2F1;--bar:linear-gradient(135deg,#00695C,#00958A);--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root[data-accent="teal"]:not([data-theme="light"]){--accent:#80CBC4;--accent-soft:#1B3A37;--accent-ink:#00201C;--bar:linear-gradient(135deg,#004D40,#00695C)}}
+:root[data-accent="teal"][data-theme="dark"]{--accent:#80CBC4;--accent-soft:#1B3A37;--accent-ink:#00201C;--bar:linear-gradient(135deg,#004D40,#00695C)}
+:root[data-accent="crimson"]{--accent:#C62828;--accent-soft:#FDECEA;--bar:linear-gradient(135deg,#A71B1B,#D63636);--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root[data-accent="crimson"]:not([data-theme="light"]){--accent:#EF9A9A;--accent-soft:#4A2222;--accent-ink:#3B0A0A;--bar:linear-gradient(135deg,#6B1010,#9A1B1B)}}
+:root[data-accent="crimson"][data-theme="dark"]{--accent:#EF9A9A;--accent-soft:#4A2222;--accent-ink:#3B0A0A;--bar:linear-gradient(135deg,#6B1010,#9A1B1B)}
+:root[data-accent="rose"]{--accent:#C2185B;--accent-soft:#FCE4EC;--bar:linear-gradient(135deg,#AD1457,#E8408A);--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root[data-accent="rose"]:not([data-theme="light"]){--accent:#F48FB1;--accent-soft:#4A2233;--accent-ink:#3B0A1E;--bar:linear-gradient(135deg,#6A0F36,#9C1B4E)}}
+:root[data-accent="rose"][data-theme="dark"]{--accent:#F48FB1;--accent-soft:#4A2233;--accent-ink:#3B0A1E;--bar:linear-gradient(135deg,#6A0F36,#9C1B4E)}
+:root[data-accent="indigo"]{--accent:#3949AB;--accent-soft:#E8EAF6;--bar:linear-gradient(135deg,#283593,#5C6BC0);--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root[data-accent="indigo"]:not([data-theme="light"]){--accent:#9FA8DA;--accent-soft:#272C4D;--accent-ink:#0E1240;--bar:linear-gradient(135deg,#1A237E,#303F9F)}}
+:root[data-accent="indigo"][data-theme="dark"]{--accent:#9FA8DA;--accent-soft:#272C4D;--accent-ink:#0E1240;--bar:linear-gradient(135deg,#1A237E,#303F9F)}
+:root[data-accent="gold"]{--accent:#8A5A00;--accent-soft:#FFF3D6;--bar:linear-gradient(135deg,#0E0E12,#3A2E10);--accent-ink:#fff}
+@media (prefers-color-scheme: dark){:root[data-accent="gold"]:not([data-theme="light"]){--accent:#F0C75E;--accent-soft:#3A3220;--accent-ink:#2A1D00;--bar:linear-gradient(135deg,#0A0A0D,#221C0C)}}
+:root[data-accent="gold"][data-theme="dark"]{--accent:#F0C75E;--accent-soft:#3A3220;--accent-ink:#2A1D00;--bar:linear-gradient(135deg,#0A0A0D,#221C0C)}
+:root[data-accent="gold"] .top .logo{border:2px solid #E5B53A;background-color:transparent}
+.top .brand small{white-space:pre-line;line-height:1.35}
+.top .hright{display:none}
+[data-pane="backup"] .sync{margin:10px 2px;font-size:14px;max-width:none;color:var(--muted)}
+.sec{margin:14px 2px 6px;font-weight:700;font-size:14px;color:var(--muted)}
+#dayTotal{background:var(--bar);color:#fff;border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.dt-h{font-size:13px;opacity:.88;margin-bottom:8px;display:flex;justify-content:space-between}
+.dt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.dt-g b{display:block;font-size:19px}.dt-g span{font-size:12px;opacity:.88}
+.dt-f{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;display:flex;justify-content:space-between}
+details.fold{margin:12px 0}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 2px rgba(60,64,67,.12)}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'\203A';font-size:22px;color:var(--muted);transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(90deg)}
+details.fold>form,details.fold>.card{margin-top:8px}
+.shname{font-size:22px;font-weight:800;margin:12px 0 0;line-height:1.2}
+.shown{margin:2px 0 0;color:var(--muted);font-size:15px}
+.shphone{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.shphone .num{flex:1;font-weight:600;letter-spacing:.02em}
+.shloc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.shloc span{flex:1;min-width:0}.shloc span.ic2,.shphone span.ic2{flex:none}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts>*{flex:1;min-width:0;justify-content:center;padding-inline:6px}
+#shopStats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:14px;box-shadow:0 1px 2px rgba(60,64,67,.12)}
+#shopStats .stat{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;text-align:center;display:flex;flex-direction:column-reverse;gap:2px;padding:12px 6px}
+#shopStats .stat+.stat{border-left:1px solid var(--line)!important}
+#shopStats .stat span{font-size:12px;color:var(--muted)}
+#shopStats .stat b{font-size:17px}
+#cropBox{position:fixed;inset:0;z-index:3000;background:#000;display:flex;flex-direction:column;color:#fff}
+.cb-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.cb-top button{background:none;border:0;color:#fff;font:600 16px Roboto,sans-serif;padding:8px 10px;cursor:pointer}
+.cb-top .cb-ok{color:#8AB4F8}
+.cb-stage{flex:1;position:relative;overflow:hidden;touch-action:none;user-select:none}
+.cb-stage img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:50% 50%;pointer-events:none}
+.cb-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 9999px rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.9);pointer-events:none}
+.cb-bar{display:flex;align-items:center;gap:12px;padding:14px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+.cb-bar input{flex:1}
+.cb-bar span{font-size:22px;width:20px;text-align:center}
 </style>
 </head>
 <body>
@@ -474,6 +529,8 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 
   <!-- Today -->
   <section id="view-today" aria-label="Today" hidden>
+    <div id="dayTotal"></div>
+    <p class="sec">Orders to deliver (asked by shops, promised for a date)</p>
     <div class="stats" id="stats"></div>
     <div class="week-total" id="weekTotal"></div>
     <div class="route" id="routeBox"></div>
@@ -551,8 +608,8 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       </div>
     </div>
     <div id="shopPending"></div>
-    <div class="card" id="stmtCard" style="margin-top:12px"><p class="title">Account statement</p><p class="muted small" style="margin:2px 0 8px">A full list of this shop's bills and payments for a month, ready to send.</p><div class="row"><select id="stmtMonth" aria-label="Statement month"></select><button class="btn primary sm" type="button" id="stmtView">View statement</button></div></div>
-    <h2>Add a sale</h2>
+    <details class="fold" id="foldStmt"><summary>Account statement</summary><div class="card" id="stmtCard"><p class="muted small" style="margin:2px 0 8px">A full list of this shop's bills and payments for a month, ready to send.</p><div class="row"><select id="stmtMonth" aria-label="Statement month"></select><button class="btn primary sm" type="button" id="stmtView">View statement</button></div></div></details>
+    <details class="fold" id="foldSale"><summary>Add a sale</summary>
     <form id="saleForm">
       <label for="sDate">Date
         <input id="sDate" type="date" required>
@@ -569,8 +626,8 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
         <input id="sNote" autocomplete="off">
       </label>
       <button class="btn primary" type="submit" id="saleSave">Save sale</button>
-    </form>
-    <h2>Payment received</h2>
+    </form></details>
+    <details class="fold" id="foldPay"><summary>Payment received</summary>
     <form id="payForm">
       <div class="two">
         <label for="pDate">Date
@@ -586,14 +643,14 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
         <input id="pNote" autocomplete="off">
       </label>
       <button class="btn primary" type="submit" id="paySave">Save payment</button>
-    </form>
+    </form></details>
     <h2>Account history</h2>
     <div id="shopLedger"></div>
   </section>
 
   <!-- Collections -->
   <section id="view-visits" aria-label="Collections" hidden>
-    <h2>Log a visit</h2>
+    <details class="fold" id="foldVisit"><summary>Log a visit</summary>
     <form id="visitForm">
       <label for="vShop">Shop
         <select id="vShop" required></select>
@@ -619,7 +676,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
         <input id="vNote" autocomplete="off">
       </label>
       <button class="btn primary" type="submit" id="visitSave">Save visit</button>
-    </form>
+    </form></details>
     <h2>Weekly collections</h2>
     <div id="visitHistory"></div>
   </section>
@@ -650,6 +707,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       <label for="profName" style="margin-top:10px">Your name
         <input id="profName" maxlength="40" autocomplete="off" placeholder="Muhammad Adnan">
       </label>
+      <p class="muted small" style="margin:4px 0 0">This name is shown in the welcome note and at the top of the app. Write it any way you like.</p>
       <label for="profMail" style="margin-top:8px">Email
         <input id="profMail" readonly placeholder="Shows after you sign in with Google">
       </label>
@@ -810,7 +868,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.9';
+  var APP_VERSION = '3.0';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -965,7 +1023,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
 
     var st = $('stats'); st.textContent = '';
     st.append(
-      h('div', { class: 'stat' + (late.length ? ' bad' : '') }, h('b', {}, late.length), h('span', {}, 'Overdue')),
+      h('div', { class: 'stat' + (late.length ? ' bad' : '') }, h('b', {}, late.length), h('span', {}, 'Late orders')),
       h('div', { class: 'stat' + (now.length ? ' warn' : '') }, h('b', {}, now.length), h('span', {}, 'Due today')),
       h('div', { class: 'stat' }, h('b', {}, soon.length), h('span', {}, 'Next 7 days'))
     );
@@ -1124,7 +1182,17 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       h('div', { class: 'stat' }, h('b', {}, S.entries.length), h('span', {}, 'Sales and payments'))
     );
   }
-  function renderAll() { renderToday(); renderShops(); renderShopSelect(); renderVisits(); renderBackup(); renderShopPage(); renderBackupStatus(); }
+  function renderDayTotal() {
+    var box = $('dayTotal'); if (!box) return;
+    var t = today(), sold = 0, got = 0, bills = 0, pays = 0, owed = 0;
+    S.entries.forEach(function (e) { if (e.date !== t) return; if (e.type === 'sale') { sold += Number(e.total) || 0; got += Number(e.paid) || 0; bills++; } else { got += Number(e.amount) || 0; pays++; } });
+    S.shops.forEach(function (sh) { var b = shopBalance(sh); if (b > 0) owed += b; });
+    box.textContent = '';
+    box.append(h('div', { class: 'dt-h' }, h('b', {}, 'Today so far'), h('span', {}, plural(bills, 'bill', 'bills') + ' | ' + plural(pays, 'payment', 'payments'))),
+      h('div', { class: 'dt-g' }, h('div', {}, h('b', {}, money(sold)), h('span', {}, 'Sold')), h('div', {}, h('b', {}, money(got)), h('span', {}, 'Received')), h('div', {}, h('b', {}, money(r2(sold - got))), h('span', {}, 'On credit'))),
+      h('div', { class: 'dt-f' }, h('span', {}, 'All shops owe you'), h('b', {}, money(r2(owed)))));
+  }
+  function renderAll() { renderDayTotal(); renderToday(); renderShops(); renderShopSelect(); renderVisits(); renderBackup(); renderShopPage(); renderBackupStatus(); }
 
   /* ---------- writes ---------- */
   function setDone(o, done) {
@@ -1159,6 +1227,53 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var cv = PH.cover !== undefined ? PH.cover : (sh && sh.cover) || '', pv = PH.photo !== undefined ? PH.photo : (sh && sh.photo) || '';
     c.style.backgroundImage = cv ? 'url(' + cv + ')' : ''; a.style.backgroundImage = pv ? 'url(' + pv + ')' : ''; a.textContent = pv ? '' : '+';
   }
+  function cropPhoto(file, round, outW, outH, cb) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () { toast('Could not read this picture'); URL.revokeObjectURL(url); };
+    img.onload = function () {
+      var iw = img.naturalWidth, ih = img.naturalHeight;
+      var box = document.createElement('div'); box.id = 'cropBox';
+      box.innerHTML = '<div class="cb-top"><button type="button" class="cb-x">Cancel</button><b>Move and zoom</b><button type="button" class="cb-ok">Save</button></div><div class="cb-stage"><img alt=""><div class="cb-frame"></div></div><div class="cb-bar"><span>&minus;</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span></div>';
+      document.body.appendChild(box);
+      var stage = box.querySelector('.cb-stage'), im = stage.querySelector('img'), fr = stage.querySelector('.cb-frame'), rg = box.querySelector('input');
+      var fw = Math.min(stage.clientWidth - 32, round ? 300 : 360), fh = round ? fw : Math.round(fw * outH / outW);
+      if (fh > stage.clientHeight - 24) { fh = stage.clientHeight - 24; fw = round ? fh : Math.round(fh * outW / outH); }
+      fr.style.width = fw + 'px'; fr.style.height = fh + 'px'; if (round) fr.style.borderRadius = '50%';
+      im.src = url; im.style.width = iw + 'px'; im.style.height = ih + 'px';
+      var min = Math.max(fw / iw, fh / ih), z = 1, sc = min, tx = 0, ty = 0;
+      function apply() {
+        sc = min * z;
+        var mx = Math.max(0, (iw * sc - fw) / 2), my = Math.max(0, (ih * sc - fh) / 2);
+        tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+        im.style.transform = 'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')';
+      }
+      apply();
+      var ptrs = {}, d0 = 0, z0 = 1;
+      function dist() { var k = Object.keys(ptrs), a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+      stage.addEventListener('pointerdown', function (e) { try { stage.setPointerCapture(e.pointerId); } catch (x) {} ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; if (Object.keys(ptrs).length === 2) { d0 = dist(); z0 = z; } });
+      stage.addEventListener('pointermove', function (e) {
+        var pt = ptrs[e.pointerId]; if (!pt) return;
+        var n = Object.keys(ptrs).length;
+        if (n === 1) { tx += e.clientX - pt.x; ty += e.clientY - pt.y; }
+        pt.x = e.clientX; pt.y = e.clientY;
+        if (n === 2) { z = Math.max(1, Math.min(4, z0 * dist() / d0)); rg.value = z; }
+        apply();
+      });
+      function up(e) { delete ptrs[e.pointerId]; }
+      stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+      stage.addEventListener('wheel', function (e) { e.preventDefault(); z = Math.max(1, Math.min(4, z - e.deltaY * 0.002)); rg.value = z; apply(); }, { passive: false });
+      rg.addEventListener('input', function () { z = parseFloat(rg.value) || 1; apply(); });
+      function close() { box.remove(); URL.revokeObjectURL(url); }
+      box.querySelector('.cb-x').addEventListener('click', close);
+      box.querySelector('.cb-ok').addEventListener('click', function () {
+        var c = document.createElement('canvas'); c.width = outW; c.height = outH; var g = c.getContext('2d');
+        var sw = fw / sc, sh = fh / sc, sx = iw / 2 - tx / sc - sw / 2, sy = ih / 2 - ty / sc - sh / 2;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, outW, outH); g.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+        var d = c.toDataURL('image/jpeg', 0.82); close(); cb(d);
+      });
+    };
+    img.src = url;
+  }
   function phResize(file, w, hh, cb) {
     var fr = new FileReader();
     fr.onload = function () { var im = new Image(); im.onload = function () {
@@ -1170,8 +1285,8 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
   }
   $('phAvBtn').addEventListener('click', function () { $('phAvFile').click(); });
   $('phCoverBtn').addEventListener('click', function () { $('phCoverFile').click(); });
-  $('phAvFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) phResize(f, 256, 256, function (d) { PH.photo = d; phShow(shopById($('shopId').value)); }); });
-  $('phCoverFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) phResize(f, 900, 400, function (d) { PH.cover = d; phShow(shopById($('shopId').value)); }); });
+  $('phAvFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) cropPhoto(f, true, 256, 256, function (d) { PH.photo = d; phShow(shopById($('shopId').value)); }); });
+  $('phCoverFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) cropPhoto(f, false, 900, 400, function (d) { PH.cover = d; phShow(shopById($('shopId').value)); }); });
   $('phClear').addEventListener('click', function () { PH.photo = ''; PH.cover = ''; phShow(null); });
   function clearShopForm() {
     PH = {}; phShow(null);
@@ -1220,7 +1335,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     $('vDue').value = addDays(today(), 7);
     dueTouched = false;
   }
-  function startVisit(shopId) { resetVisitForm(shopId); showTab('visits'); $('vCollected').focus(); }
+  function startVisit(shopId) { resetVisitForm(shopId); showTab('visits'); $('foldVisit').open = true; $('vCollected').focus(); }
   $('vDate').addEventListener('change', function () { if (!dueTouched && $('vDate').value) $('vDue').value = addDays($('vDate').value, 7); });
   $('vDue').addEventListener('change', function () { dueTouched = true; });
   $('visitForm').addEventListener('submit', function (e) {
@@ -1253,7 +1368,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
       return root.collection('shops').doc(shop.id).update({ opening: r2(remaining - before.billed + before.paid + (collected || 0)) });
     }).then(function () {
       toast(items ? 'Visit and order saved. It will show on Today on ' + dayLabel(due) : 'Visit saved');
-      resetVisitForm('');
+      resetVisitForm(''); $('foldVisit').open = false;
     }, failed).then(function () { btn.disabled = false; });
   });
 
@@ -1371,7 +1486,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     if (paidTxt && (paid == null || paid < 0)) { toast('Enter the paid amount as a number'); return; }
     var btn = $('saleSave'); btn.disabled = true;
     S.root.collection('entries').doc().set({ shopId: s.id, shopName: s.shopName, no: nextNo(), type: 'sale', date: $('sDate').value || today(), items: items, total: total, paid: paid || 0, note: $('sNote').value.trim(), ts: Date.now() })
-      .then(function () { resetSaleForm(); toast('Sale saved'); }, failed).then(function () { btn.disabled = false; });
+      .then(function () { resetSaleForm(); $('foldSale').open = false; toast('Sale saved'); }, failed).then(function () { btn.disabled = false; });
   });
   $('payForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1383,7 +1498,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var entry = { no: nextNo(), shopId: s.id, shopName: s.shopName, type: 'payment', amount: amt, method: payMethod, date: $('pDate').value || today(), note: $('pNote').value.trim(), ts: Date.now() };
     var after = r2(shopBalance(s) - amt);
     S.root.collection('entries').doc().set(entry)
-      .then(function () { resetPayForm(); toast('Payment saved'); showReceipt(s, entry, after); }, failed).then(function () { btn.disabled = false; });
+      .then(function () { resetPayForm(); $('foldPay').open = false; toast('Payment saved'); showReceipt(s, entry, after); }, failed).then(function () { btn.disabled = false; });
   });
 
   function openShopPage(id) {
@@ -1442,7 +1557,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0]; if (!f) return;
       if (needDb()) return;
-      phResize(f, kind === 'cover' ? 900 : 256, kind === 'cover' ? 400 : 256, function (d) {
+      cropPhoto(f, kind !== 'cover', kind === 'cover' ? 900 : 256, kind === 'cover' ? 400 : 256, function (d) {
         var o = {}; o[kind] = d;
         S.root.collection('shops').doc(s.id).update(o).then(function () { toast(kind === 'cover' ? 'Cover photo updated' : 'Profile photo updated'); }, failed);
       });
@@ -1465,19 +1580,22 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     if (s.photo) { avi.style.backgroundImage = 'url(' + s.photo + ')'; avi.style.backgroundSize = 'cover'; avi.style.backgroundPosition = 'center'; }
     var avd = h('div', { class: 'shav', role: 'button', 'aria-label': 'Change profile photo', onclick: function () { pickShopPhoto('photo', s); } }, avi, camb());
     hd.append(avd);
-    hd.append(h('h2', { style: 'margin:12px 0 0' }, s.shopName));
-    if (s.owner) hd.append(h('p', { class: 'muted', style: 'margin:0' }, s.owner));
-    if (s.phone) hd.append(h('div', { class: 'row' }, h('span', { class: 'num' }, s.phone), copyBtn(s.phone), h('a', { href: 'tel:' + s.phone.replace(/\s+/g, '') }, 'Call')));
+    hd.append(h('h2', { class: 'shname' }, s.shopName));
+    if (s.owner) hd.append(h('p', { class: 'shown' }, s.owner));
+    var ICP = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--accent)"><path fill="currentColor" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+    var ICL = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--accent)"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+    function icon(svg) { var x = h('span', { class: 'ic2', style: 'display:grid;place-items:center' }); x.innerHTML = svg; return x; }
+    if (s.phone) hd.append(h('div', { class: 'shphone' }, icon(ICP), h('span', { class: 'num' }, s.phone), copyBtn(s.phone)));
     var m = mapUrl(s);
     if (s.location || m) {
-      var loc = h('div', { class: 'row small' }, s.location ? h('span', {}, s.location) : null);
-      if (m) loc.append(h('a', { href: m, target: '_blank', rel: 'noopener noreferrer' }, 'Open in maps'));
+      var loc = h('div', { class: 'shloc' }, icon(ICL), h('span', {}, s.location || 'Location saved'));
+      if (m) loc.append(h('a', { href: m, target: '_blank', rel: 'noopener noreferrer' }, 'Open map'));
       hd.append(loc);
     }
-    hd.append(h('div', { class: 'row', style: 'margin-top:8px' },
+    hd.append(h('div', { class: 'acts' },
       h('button', { class: 'btn sm primary', type: 'button', onclick: function () { startVisit(s.id); } }, 'Log visit'),
       shopBalance(s) > 0 ? h('button', { class: 'btn sm', type: 'button', onclick: function () { remind(s); } }, 'Remind') : null,
-      h('button', { class: 'btn sm', type: 'button', onclick: function () { closeShopPage(); editShop(s); } }, 'Edit shop'),
+      h('button', { class: 'btn sm', type: 'button', onclick: function () { closeShopPage(); editShop(s); } }, 'Edit'),
       twoStep('Delete', 'danger', function () { delShop(s); })));
 
     var t = ledgerTotals(s.id), op = openingOf(s), bal = r2(op + t.billed - t.paid);
@@ -1501,7 +1619,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
           h('div', { class: 'row' },
             h('button', { class: 'btn sm primary', type: 'button', onclick: function () {
               $('sNote').value = o.items;
-              $('saleForm').scrollIntoView({ block: 'start' });
+              $('foldSale').open = true; $('saleForm').scrollIntoView({ block: 'start' });
               if (saleRows.length) saleRows[0].name.focus();
               toast('Fill the items and prices, then save the sale');
             } }, 'Record as sale'),
@@ -2150,7 +2268,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var TABICON = { today: 'today', shops: 'shops', visits: 'visits', backup: 'gear' };
 
     function profNow() { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || '{}') || {}; } catch (e) { return {}; } }
-    function subtitle() { var n = String(profNow().name || '').trim().toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); return 'Welcome' + (n ? ' ' + n : '') + ' \u00b7 ' + new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+    function subtitle() { var n = String(profNow().name || '').trim().toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); return 'Welcome' + (n ? ' ' + n : '') + '\n' + new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
     window.addEventListener('settings-changed', function () { var sm = document.querySelector('#brand small'); if (sm) sm.textContent = subtitle(); });
     function decorateHeader() {
       var brand = document.getElementById('brand');
@@ -2799,7 +2917,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     });
   }
   /* colour theme */
-  var THEMES = [['blue', 'Blue (standard)', '#1A73E8', '#1A73E8'], ['purple', 'Purple and gold', '#6A1B9A', '#4A0E5C'], ['green', 'Green', '#0B8043', '#0B6B3A'], ['orange', 'Orange', '#D84315', '#BF360C']];
+  var THEMES = [['blue', 'Blue (standard)', '#1A73E8', '#1A73E8'], ['purple', 'Purple and gold', '#6A1B9A', '#4A0E5C'], ['green', 'Green', '#0B8043', '#0B6B3A'], ['orange', 'Orange', '#D84315', '#BF360C'], ['teal', 'Teal', '#00796B', '#00695C'], ['crimson', 'Crimson', '#C62828', '#A71B1B'], ['rose', 'Rose', '#C2185B', '#AD1457'], ['indigo', 'Indigo', '#3949AB', '#283593'], ['gold', 'Black and gold', '#B8860B', '#0E0E12']];
   function curTheme() { var a = get('adnan-traders-accent'); return THEMES.some(function (t) { return t[0] === a; }) ? a : 'blue'; }
   function paintBar() {
     var t = THEMES.filter(function (x) { return x[0] === curTheme(); })[0], dark = document.documentElement.getAttribute('data-theme') === 'dark' || (curMode() === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -2907,7 +3025,7 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     var n = document.createElement('div'); n.id = 'wbNote'; n.setAttribute('role', 'status');
     var pic = document.createElement('div'); pic.className = 'wbp';
     if (p.photo) pic.style.backgroundImage = 'url("' + p.photo + '")'; else pic.textContent = (first[0] || 'A').toUpperCase();
-    var t = document.createElement('div'); var b = document.createElement('b'); b.textContent = first ? 'Welcome back, ' + first : 'Welcome back';
+    var t = document.createElement('div'); var b = document.createElement('b'); var nice = full.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); b.textContent = nice ? 'Welcome back, ' + nice : 'Welcome back';
     var sm = document.createElement('small'); sm.textContent = (biz || 'Adnan Traders') + ' is ready';
     t.appendChild(b); t.appendChild(sm); n.appendChild(pic); n.appendChild(t); document.body.appendChild(n);
     setTimeout(function () { n.className = 'on'; }, 60);
@@ -2915,6 +3033,11 @@ input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; width: 22
     return true;
   }
   var iv = setInterval(function () { tries++; if (tries > 150) { clearInterval(iv); return; } if (ready() && document.getElementById('view-today')) { clearInterval(iv); setTimeout(show, 500); } }, 400);
+})();
+
+/* v2.9 move the saved-on-phone status from the top bar into Backup */
+(function () {
+  try { var sy = document.getElementById('sync'), pn = document.querySelector('[data-pane="backup"]'); if (sy && pn) { var bk = pn.querySelector('[data-back]'); if (bk && bk.nextSibling) pn.insertBefore(sy, bk.nextSibling); else pn.insertBefore(sy, pn.firstChild); } } catch (e) {}
 })();
 </script>
 
