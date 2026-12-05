@@ -968,7 +968,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.1';
+  var APP_VERSION = '3.2';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1696,18 +1696,23 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var ICP = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--accent)"><path fill="currentColor" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
     var ICL = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--accent)"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
     function icon(svg) { var x = h('span', { class: 'ic2', style: 'display:grid;place-items:center' }); x.innerHTML = svg; return x; }
-    if (s.phone) hd.append(h('div', { class: 'shphone' }, icon(ICP), h('span', { class: 'num' }, s.phone), copyBtn(s.phone)));
+    var dt = h('div', { class: 'card' });
+    if (s.phone) dt.append(h('div', { class: 'shphone' }, icon(ICP), h('span', { class: 'num' }, s.phone), copyBtn(s.phone)));
     var m = mapUrl(s);
     if (s.location || m) {
       var loc = h('div', { class: 'shloc' }, icon(ICL), h('span', {}, s.location || 'Location saved'));
       if (m) loc.append(h('a', { href: m, target: '_blank', rel: 'noopener noreferrer' }, 'Open map'));
-      hd.append(loc);
+      dt.append(loc);
     }
-    hd.append(h('div', { class: 'acts' },
+    dt.append(h('div', { class: 'acts' },
       h('button', { class: 'btn sm primary', type: 'button', onclick: function () { startVisit(s.id); } }, 'Log visit'),
       shopBalance(s) > 0 ? h('button', { class: 'btn sm', type: 'button', onclick: function () { remind(s); } }, 'Remind') : null,
       h('button', { class: 'btn sm', type: 'button', onclick: function () { closeShopPage(); editShop(s); } }, 'Edit'),
-      twoStep('Delete', 'danger', function () { delShop(s); })));
+      twoStep('Delete', 'danger', function () { delShop(s); if (window.__closePage) window.__closePage(); })));
+    var drow = h('button', { class: 'orow', type: 'button', onclick: function () { window.__openPage('Shop details', dt); } });
+    drow.innerHTML = '<span class="oic" style="background:#5F6368"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></span><span class="otx">Details</span><span class="osub"></span><span class="chv">\u203A</span>';
+    drow.querySelector('.osub').textContent = 'Phone, location, actions';
+    hd.append(h('div', { class: 'orows', style: 'margin-bottom:0' }, drow));
 
     var t = ledgerTotals(s.id), op = openingOf(s), bal = r2(op + t.billed - t.paid);
     var st = $('shopStats'); st.textContent = '';
@@ -3232,9 +3237,11 @@ details.fold>form,details.fold>.card{margin-top:8px}
 
   /* ---- back-button layers (phone back button closes the top page first) ---- */
   var stack = [], depth = 0, pending = 0, rt = 0, tm = 0;
-  function push(c) { stack.push(c); try { history.pushState({ at: depth + 1 }, ''); } catch (e) {} depth++; }
+  var nativeBack = false, lastBack = 0;
+  function push(c) { stack.push(c); if (nativeBack) return; try { history.pushState({ at: depth + 1 }, ''); } catch (e) {} depth++; }
   function drop(c) { var i = stack.lastIndexOf(c); if (i > -1) { stack.splice(i, 1); sched(); } }
   function sched() {
+    if (nativeBack) return;
     clearTimeout(tm);
     tm = setTimeout(function () {
       if (depth > stack.length) { var n = depth - stack.length; depth = stack.length; pending++; clearTimeout(rt); rt = setTimeout(function () { pending = 0; }, 2500); try { history.go(-n); } catch (e) { pending = Math.max(0, pending - 1); } }
@@ -3246,6 +3253,23 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var c = stack.pop(); if (c) c();
   });
   window.__layer = { push: push, drop: drop };
+  /* Android app: the phone back button goes back one step at a time (page, receipt, shop, tab), then asks twice to exit */
+  function handleBack() {
+    var c = stack.pop(); if (c) { c(); return; }
+    var cu = document.querySelector('.tab[aria-current="page"]');
+    if (cu && cu.getAttribute('data-tab') !== 'today') { var td = document.querySelector('.tab[data-tab="today"]'); if (td) td.click(); return; }
+    var now = Date.now();
+    if (now - lastBack < 2200) { try { window.__plug('App').exitApp(); } catch (e) {} return; }
+    lastBack = now;
+    var tt = $('toast'); if (tt) { tt.textContent = 'Press back again to exit'; tt.hidden = false; clearTimeout(handleBack.t); handleBack.t = setTimeout(function () { tt.hidden = true; }, 1800); }
+  }
+  try {
+    var CAPN = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+    if (CAPN) {
+      var pr = window.__plug('App').addListener('backButton', handleBack);
+      Promise.resolve(pr).then(function () { nativeBack = true; }, function () {});
+    }
+  } catch (e) {}
 
   /* ---- full-screen page ---- */
   var layer = el('div'); layer.id = 'pgLayer'; layer.hidden = true;
