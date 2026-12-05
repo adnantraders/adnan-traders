@@ -39,7 +39,7 @@ jobs:
           cp index.html www/
           cp manifest.webmanifest icon-192.png icon-512.png www/ || true
           npm init -y
-          npm install --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/share@6 @capacitor/filesystem@6 @capacitor-firebase/authentication@6 firebase@10.12.2 @aparajita/capacitor-biometric-auth@8.0.2
+          npm install --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/share@6 @capacitor/filesystem@6 @capacitor-firebase/authentication@6 firebase@10.12.2 @aparajita/capacitor-biometric-auth@8.0.2
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.adnantraders.app",
