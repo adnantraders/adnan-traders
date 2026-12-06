@@ -1019,7 +1019,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     <div class="card" style="text-align:center">
       <canvas id="qrCanvas" width="240" height="240" style="width:230px;height:230px;max-width:100%;border-radius:10px;border:1px solid var(--line)"></canvas>
       <p class="small" style="margin:8px 0 2px"><b>Scan to download Adnan Traders</b></p>
-      <p class="muted small" style="margin:0">Android app. After the file downloads, allow install from this source when the phone asks.</p>
+      <p class="muted small" style="margin:0">Scan opens a simple page with one Download button.</p>
       <p class="muted small" id="qrLink" style="margin:6px 0;word-break:break-all"></p>
       <div class="row" style="justify-content:center">
         <button class="btn" type="button" id="qrShare">Share QR picture</button>
@@ -3743,17 +3743,16 @@ function atQRDraw(canvas, text, px) {
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function link() {
-    var s = get('adnan-traders-dl'); if (s) return s;
-    var h = location.hostname;
-    if (/\.github\.io$/.test(h)) { var o = h.split('.')[0], seg = location.pathname.split('/')[1], repo = (seg && seg.indexOf('.') < 0) ? seg : h; return 'https://github.com/' + o + '/' + repo + '/releases/latest/download/AdnanTraders.apk'; }
-    return 'https://github.com/adnantraders/adnantraders.github.io/releases/latest/download/AdnanTraders.apk';
+    var s = get('adnan-traders-dl'); if (s && s.indexOf('releases') < 0) return s;
+    if (/\.github\.io$/.test(location.hostname)) return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'download.html';
+    return 'https://adnantraders.github.io/adnan-traders/download.html';
   }
   function paint() { var l = link(); $('qrLink').textContent = l; var c = $('qrCanvas'); if (!atQRDraw(c, l, 480)) $('qrLink').textContent = 'Link is too long for the QR code'; }
   $('qrShare').addEventListener('click', function () {
     paint(); $('qrCanvas').toBlob(function (b) { if (b && window.__saveBlob) window.__saveBlob('Adnan-Traders-QR.png', b); }, 'image/png');
   });
   $('qrEdit').addEventListener('click', function () {
-    var v = prompt('Paste the app download link (the AdnanTraders.apk link). Leave empty to use the automatic link.', link());
+    var v = prompt('Paste the link the QR should open. Leave empty to use the automatic link.', link());
     if (v === null) return; v = v.trim(); put('adnan-traders-dl', v); paint();
   });
   var sec = $('view-backup'); if (sec) sec.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-open="about"]')) paint(); });
