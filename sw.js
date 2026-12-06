@@ -1,5 +1,5 @@
 /* Adnan Traders offline cache. Change the version number on every release so phones fetch the new app. */
-var CACHE = 'adnan-traders-offline-v18';
+var CACHE = 'adnan-traders-offline-v19';
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
