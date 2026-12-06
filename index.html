@@ -980,6 +980,9 @@ details.fold>form,details.fold>.card{margin-top:8px}
       <label for="pdPrice" style="margin-top:8px">Price each (Rs)
         <input id="pdPrice" inputmode="decimal" autocomplete="off" placeholder="3200">
       </label>
+      <label for="pdCost" style="margin-top:8px">Your buying cost each (Rs), optional
+        <input id="pdCost" inputmode="decimal" autocomplete="off" placeholder="2800 (used to show profit)">
+      </label>
       <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="pdAdd">Add item</button></div>
       <label for="pdBulk" style="margin-top:12px">Or paste many items, one per line like: name, price
         <textarea id="pdBulk" rows="3" placeholder="20W-50 4L, 3200&#10;10W-30 1L, 950"></textarea>
@@ -1044,7 +1047,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.5';
+  var APP_VERSION = '3.6';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1277,6 +1280,14 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var wl = 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg);
     if (NATIVE) location.href = wl; else window.open(wl, '_blank');
   }
+  function avColor(n) { var x = 0, s = String(n || '?'); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return 'hsl(' + x + ',55%,42%)'; }
+  function agingOf(id) {
+    var last = '';
+    S.entries.forEach(function (e) { if (e.shopId !== id) return; var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && e.date > last) last = e.date; });
+    if (!last) return 'r';
+    var a = last.split('-'), d = Math.floor((Date.now() - new Date(+a[0], +a[1] - 1, +a[2]).getTime()) / 86400000);
+    return d >= 30 ? 'r' : d >= 15 ? 'y' : 'g';
+  }
   function renderShops() {
     renderChips();
     var q = toAscii($('shopSearch').value).trim().toLowerCase();
@@ -1297,8 +1308,9 @@ details.fold>form,details.fold>.card{margin-top:8px}
     if (!list.length) { box.append(emptyBox(dayFilter === 'owing' ? 'Nobody owes you' : dayFilter === 'all' || q ? 'No match found' : 'No shops on ' + DAYFULL[+dayFilter], dayFilter === 'owing' ? 'All accounts are settled.' : dayFilter === 'all' || q ? 'Try a different word.' : 'Open Edit on a shop and choose its weekly visit day.')); return; }
     list.forEach(function (s) {
       var bal = shopBalance(s), av = h('span', { class: 'mini' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase());
-      if (s.photo) av.style.backgroundImage = 'url(' + s.photo + ')';
-      box.append(h('button', { class: 'srow', type: 'button', onclick: function () { openShopPage(s.id); } },
+      if (s.photo) av.style.backgroundImage = 'url(' + s.photo + ')'; else av.style.background = avColor(s.shopName);
+      var ag = bal > 0 ? agingOf(s.id) : '';
+      box.append(h('button', { class: 'srow' + (ag ? ' age-' + ag : ''), 'data-sid': s.id, type: 'button', onclick: function () { openShopPage(s.id); } },
         av, h('span', { class: 'nm' }, s.shopName),
         h('span', { class: 'bal ' + (bal > 0 ? 'owe' : 'ok') }, bal > 0 ? ((s.limit > 0 && bal > s.limit ? '\u26A0 ' : '') + money(bal)) : 'Settled'),
         h('span', { class: 'chv' }, '\u203A')));
@@ -1807,6 +1819,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     dt.append(drow2('#1A73E8', 'M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z', 'Edit shop', function () { closeShopPage(); editShop(s); }));
     dt.append(drow2('#C2185B', PIN, 'Log visit', function () { startVisit(s.id); }));
     if (shopBalance(s) > 0) dt.append(drow2('#E37400', 'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z', 'Remind', function () { remind(s); }));
+    dt.append(drow2('#00897B', 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v10H5V10h14z', (window.__promiseOf && window.__promiseOf(s.id)) ? 'Promise: ' + window.__promiseOf(s.id).d : 'Payment promise date', function () { if (window.__promisePage) window.__promisePage(s); }));
     var armed = false, delr = drow2('#D93025', 'M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9z', 'Delete shop', function () {
       if (!armed) { armed = true; delr.querySelector('.otx').textContent = 'Tap again to delete this shop'; setTimeout(function () { armed = false; delr.querySelector('.otx').textContent = 'Delete shop'; }, 3000); return; }
       delShop(s); if (window.__closePage) window.__closePage();
@@ -2195,7 +2208,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     showBanner(need ? 'Please save a backup file. ' + plural(META.changes, 'change is', 'changes are') + ' not in a backup yet. Open Settings, then Backup and restore.' : '');
   }
   function backupPayload() {
-    return { app: 'adnan-traders', version: 2, savedAt: new Date().toISOString(), settings: { biz: bizName(), info: bizInfo(), profile: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || 'null'); } catch (e) { return null; } })(), products: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-products') || '[]'); } catch (e) { return []; } })() },
+    return { app: 'adnan-traders', version: 2, savedAt: new Date().toISOString(), settings: { biz: bizName(), info: bizInfo(), profile: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || 'null'); } catch (e) { return null; } })(), products: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-products') || '[]'); } catch (e) { return []; } })(), promises: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-promises') || 'null'); } catch (e) { return null; } })(), target: localStorage.getItem('adnan-traders-target') || '' },
       shops: S.shops.map(strip), visits: S.visits.map(strip), orders: S.orders.map(strip), entries: S.entries.map(strip) };
   }
   function backupName() { return 'adnan-traders-backup-' + today() + '.json'; }
@@ -2219,7 +2232,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
   function parseBackup(text) {
     var j = JSON.parse(String(text).replace(/^﻿/, '').trim());
     if (!j || (j.app !== 'adnan-traders' && j.app !== 'koyama-register') || !Array.isArray(j.shops)) throw new Error('bad');
-    return { shops: j.shops, visits: j.visits || [], orders: j.orders || [], entries: j.entries || [], biz: (j.settings && typeof j.settings.biz === 'string') ? j.settings.biz.slice(0, 40) : '', info: (j.settings && j.settings.info) || null, profile: (j.settings && j.settings.profile && typeof j.settings.profile === 'object') ? j.settings.profile : null, products: (j.settings && Array.isArray(j.settings.products)) ? j.settings.products : null };
+    return { promises: (j.settings && j.settings.promises) || null, target: (j.settings && j.settings.target) || '', shops: j.shops, visits: j.visits || [], orders: j.orders || [], entries: j.entries || [], biz: (j.settings && typeof j.settings.biz === 'string') ? j.settings.biz.slice(0, 40) : '', info: (j.settings && j.settings.info) || null, profile: (j.settings && j.settings.profile && typeof j.settings.profile === 'object') ? j.settings.profile : null, products: (j.settings && Array.isArray(j.settings.products)) ? j.settings.products : null };
   }
   window.__AT = {
     payload: function () { return backupPayload(); },
@@ -2234,7 +2247,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
   function runRestore(done) {
     var jobs = [], ok = /^[A-Za-z0-9_.~:@+-]+$/;
     try { if (S.pendingImport.profile) localStorage.setItem('adnan-traders-profile', JSON.stringify({ name: String(S.pendingImport.profile.name || '').slice(0, 40), photo: String(S.pendingImport.profile.photo || '').slice(0, 120000) })); } catch (e) {}
-    try { if (S.pendingImport.info) localStorage.setItem('adnan-traders-bizinfo', JSON.stringify(S.pendingImport.info)); if (S.pendingImport.products && S.pendingImport.products.length) localStorage.setItem('adnan-traders-products', JSON.stringify(S.pendingImport.products)); window.dispatchEvent(new Event('settings-changed')); } catch (e) {}
+    try { if (S.pendingImport.info) localStorage.setItem('adnan-traders-bizinfo', JSON.stringify(S.pendingImport.info)); if (S.pendingImport.products && S.pendingImport.products.length) localStorage.setItem('adnan-traders-products', JSON.stringify(S.pendingImport.products)); if (S.pendingImport.promises) localStorage.setItem('adnan-traders-promises', JSON.stringify(S.pendingImport.promises)); if (S.pendingImport.target) localStorage.setItem('adnan-traders-target', S.pendingImport.target); window.dispatchEvent(new Event('settings-changed')); } catch (e) {}
     if (S.pendingImport.biz) { try { localStorage.setItem('adnan-traders-biz', S.pendingImport.biz); window.dispatchEvent(new Event('biz-changed')); } catch (e) {} }
     ['shops', 'visits', 'orders', 'entries'].forEach(function (col) {
       S.pendingImport[col].forEach(function (d) {
@@ -3024,10 +3037,10 @@ details.fold>form,details.fold>.card{margin-top:8px}
   function save(a) { try { localStorage.setItem(PK, JSON.stringify(a)); } catch (e) {} render(); try { window.dispatchEvent(new Event('at-changed')); } catch (e2) {} }
   function note(msg) { var t = $('toast'); if (!t) return; t.textContent = msg; t.hidden = false; clearTimeout(note.t); note.t = setTimeout(function () { t.hidden = true; }, 2600); }
   function money(n) { return 'Rs ' + Number(n).toLocaleString('en-US'); }
-  function upsert(a, name, price) {
+  function upsert(a, name, price, cost) {
     var k = name.toLowerCase();
-    for (var i = 0; i < a.length; i++) if (String(a[i].n).toLowerCase() === k) { a[i].p = price; return; }
-    a.push({ n: name, p: price });
+    for (var i = 0; i < a.length; i++) if (String(a[i].n).toLowerCase() === k) { a[i].p = price; if (cost != null) a[i].c = cost; return; }
+    var o = { n: name, p: price }; if (cost != null) o.c = cost; a.push(o);
   }
   function stockLeft(p) {
     if (p.q == null || !window.__AT || !window.__AT.data) return null;
@@ -3044,7 +3057,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     if (!a.length) { var e = document.createElement('p'); e.className = 'muted small'; e.textContent = 'No items saved yet.'; box.appendChild(e); return; }
     a.forEach(function (p) {
       var row = document.createElement('div'); row.className = 'prod';
-      var t = document.createElement('span'); t.textContent = p.n + '  ·  ' + money(p.p);
+      var t = document.createElement('span'); t.textContent = p.n + '  ·  ' + money(p.p) + (p.c != null ? '  ·  cost ' + money(p.c) : '');
       var wrap = document.createElement('div'); wrap.style.flex = '1'; wrap.appendChild(t);
       var left = stockLeft(p), sk = document.createElement('p'); sk.className = 'stk' + (left == null ? '' : left <= 0 ? ' bad' : ' ok');
       sk.textContent = left == null ? 'Stock not tracked' : 'In stock: ' + (Math.round(left * 100) / 100) + (left <= 0 ? ' (finished)' : '') + '  |  Sold: ' + (Math.round((Number(p.q) - left) * 100) / 100) + '  |  Added: ' + p.q;
@@ -3068,14 +3081,15 @@ details.fold>form,details.fold>.card{margin-top:8px}
   $('pdAdd').addEventListener('click', function () {
     var n = $('pdName').value.trim(), p = parseFloat(String($('pdPrice').value).replace(/,/g, ''));
     if (!n || !isFinite(p) || p < 0) { note('Write the item name and its price'); return; }
-    var a = load(); upsert(a, n.slice(0, 60), p); save(a);
-    $('pdName').value = ''; $('pdPrice').value = ''; note('Item saved');
+    var cs = String($('pdCost') ? $('pdCost').value : '').replace(/,/g, '').trim(), cv = cs === '' ? null : parseFloat(cs);
+    var a = load(); upsert(a, n.slice(0, 60), p, isFinite(cv) ? cv : null); save(a);
+    $('pdName').value = ''; $('pdPrice').value = ''; if ($('pdCost')) $('pdCost').value = ''; note('Item saved');
   });
   $('pdBulkAdd').addEventListener('click', function () {
     var lines = $('pdBulk').value.split(/\n+/), a = load(), n = 0;
     lines.forEach(function (ln) {
-      var m = /^(.*?)[,\t;]+\s*([\d,]+(?:\.\d+)?)\s*$/.exec(ln.trim());
-      if (m && m[1].trim()) { upsert(a, m[1].trim().slice(0, 60), parseFloat(m[2].replace(/,/g, ''))); n++; }
+      var m = /^(.*?)[,\t;]+\s*([\d,]+(?:\.\d+)?)\s*(?:[,\t;]+\s*([\d,]+(?:\.\d+)?))?\s*$/.exec(ln.trim());
+      if (m && m[1].trim()) { upsert(a, m[1].trim().slice(0, 60), parseFloat(m[2].replace(/,/g, '')), m[3] ? parseFloat(m[3].replace(/,/g, '')) : null); n++; }
     });
     if (!n) { note('Use one item per line: name, price'); return; }
     save(a); $('pdBulk').value = ''; note(n + (n === 1 ? ' item saved' : ' items saved'));
@@ -3757,6 +3771,219 @@ function atQRDraw(canvas, text, px) {
   });
   var sec = $('view-backup'); if (sec) sec.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-open="about"]')) paint(); });
   paint();
+})();
+</script>
+<style>
+.srow.age-g{border-left:5px solid #1E8E3E}.srow.age-y{border-left:5px solid #F9AB00}.srow.age-r{border-left:5px solid #D93025}
+.agel{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 2px 8px}.agel i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#tgt{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#tgt .th{display:flex;justify-content:space-between;font-size:13px;font-weight:600}#tgt .tb{height:9px;border-radius:9px;background:var(--line);margin-top:7px;overflow:hidden}#tgt .tb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#1E8E3E,#34A853);width:0}
+.rk{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:7px}
+.rk .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:#5F6368;flex:none}.rk .n.g1{background:#E8A400}.rk .n.g2{background:#8A9099}.rk .n.g3{background:#B26A2B}
+.rk .m{flex:1;min-width:0}.rk .m b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .m small{color:var(--muted);font-size:12.5px}.rk .v{font-weight:700;font-size:14px;white-space:nowrap}
+.rk.late{border-color:var(--bad)}.sum3{display:flex;gap:8px;margin-bottom:10px}.sum3>div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.sum3 b{display:block;font-size:17px}.sum3 span{font-size:12px;color:var(--muted)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--muted:#4A5059}}
+:root[data-theme="light"]{--muted:#4A5059}
+.osub,.small,small{font-size:12.5px}
+.ptag{display:inline-block;vertical-align:-3px;margin-right:6px;color:var(--accent)}
+.hrow .tag::before,.banner::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;background:currentColor}
+.banner::before{width:16px;height:16px;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M1%2021h22L12%202%201%2021zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M1%2021h22L12%202%201%2021zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.hrow .tag.s::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M7%2018a2%202%200%201%200%200%204%202%202%200%200%200%200-4zM1%202v2h2l3.6%207.6-1.4%202.4A2%202%200%200%200%207%2017h12v-2H7.4l1.1-2h7.5a2%202%200%200%200%201.8-1l3.6-6.5A1%201%200%200%200%2020.5%204H5.2l-.9-2H1zm16%2016a2%202%200%201%200%200%204%202%202%200%200%200%200-4z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M7%2018a2%202%200%201%200%200%204%202%202%200%200%200%200-4zM1%202v2h2l3.6%207.6-1.4%202.4A2%202%200%200%200%207%2017h12v-2H7.4l1.1-2h7.5a2%202%200%200%200%201.8-1l3.6-6.5A1%201%200%200%200%2020.5%204H5.2l-.9-2H1zm16%2016a2%202%200%201%200%200%204%202%202%200%200%200%200-4z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.hrow .tag.p::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%206h20v12H2V6zm10%202a4%204%200%201%200%200%208%204%204%200%200%200%200-8z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%206h20v12H2V6zm10%202a4%204%200%201%200%200%208%204%204%200%200%200%200-8z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.lt{display:flex;align-items:center;gap:7px}.lt .li{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+</style>
+<script>
+/* ===== v3.6: aging legend, promises, target bar, profit, top shops, reorder, price list ===== */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function money(n) { return 'Rs ' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US'); }
+  function ico(bg, path) { return '<span class="oic" style="background:' + bg + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="' + path + '"/></svg></span>'; }
+  var CH = '<span class="chv">›</span>';
+  function D() { try { return window.__AT && window.__AT.data && window.__AT.data(); } catch (e) { return null; } }
+  function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} try { window.dispatchEvent(new Event('at-changed')); } catch (e2) {} }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayS() { return iso(new Date()); }
+  function monthS() { return todayS().slice(0, 7); }
+  function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2400); }
+  function products() { return jget('adnan-traders-products', []); }
+  function prodMap() { var m = {}; products().forEach(function (p) { m[String(p.n).trim().toLowerCase()] = p; }); return m; }
+  var P_ICON = 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v10H5V10h14z';
+
+  /* promises */
+  window.__promiseOf = function (id) { var a = jget('adnan-traders-promises', {}); return a[id] || null; };
+  window.__promisePage = function (s) {
+    var cur = window.__promiseOf(s.id) || {}, box = el('div');
+    var c = el('div', 'card');
+    c.innerHTML = '<p class="small" style="margin:0 0 8px">When did ' + '<b></b>' + ' promise to pay?</p><label>Promise date<input type="date" id="prD"></label><label style="margin-top:8px">Amount promised (Rs), optional<input id="prA" inputmode="numeric" placeholder="e.g. 5000"></label><div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="prS">Save</button><button class="btn" type="button" id="prC">Clear</button></div>';
+    c.querySelector('b').textContent = s.shopName; box.appendChild(c);
+    window.__openPage('Payment promise', box);
+    var d = box.querySelector('#prD'), a = box.querySelector('#prA'); d.value = cur.d || ''; a.value = cur.a || '';
+    box.querySelector('#prS').addEventListener('click', function () {
+      if (!d.value) { toast('Pick a date'); return; }
+      var all = jget('adnan-traders-promises', {}); all[s.id] = { d: d.value, a: Number(String(a.value).replace(/,/g, '')) || 0 }; jset('adnan-traders-promises', all); toast('Promise saved'); window.__closePage();
+    });
+    box.querySelector('#prC').addEventListener('click', function () { var all = jget('adnan-traders-promises', {}); delete all[s.id]; jset('adnan-traders-promises', all); toast('Promise removed'); window.__closePage(); });
+  };
+  function promiseList() {
+    var d = D(); if (!d) return [];
+    var all = jget('adnan-traders-promises', {}), out = [], t = todayS();
+    d.shops.forEach(function (s) { var p = all[s.id]; if (!p || !p.d) return; var b = d.balance(s.id); if (!(b > 0)) return; out.push({ s: s, d: p.d, a: p.a, bal: b, st: p.d < t ? 'late' : p.d === t ? 'today' : 'soon' }); });
+    out.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; }); return out;
+  }
+
+  /* sales helpers */
+  function salesIn(prefix) { var d = D(); if (!d) return 0; return d.entries.reduce(function (a, e) { return a + (e.type === 'sale' && String(e.date).indexOf(prefix) === 0 ? Number(e.total) || 0 : 0); }, 0); }
+  function profitData() {
+    var d = D(), pm = prodMap(), m = monthS(), per = {}, tot = 0, miss = 0;
+    if (!d) return { per: [], tot: 0, miss: 0 };
+    d.entries.forEach(function (e) {
+      if (e.type !== 'sale' || String(e.date).indexOf(m) !== 0) return;
+      (e.items || []).forEach(function (i) {
+        var k = String(i.name).trim().toLowerCase(), p = pm[k], q = Number(i.qty) || 0, pr = Number(i.price) || 0;
+        var o = per[k] || (per[k] = { n: i.name, qty: 0, rev: 0, prof: 0, hasCost: !!(p && p.c != null) });
+        o.qty += q; o.rev += q * pr; if (p && p.c != null) { var pf = q * (pr - Number(p.c)); o.prof += pf; tot += pf; } else miss += q * pr;
+      });
+    });
+    return { per: Object.keys(per).map(function (k) { return per[k]; }).sort(function (a, b) { return b.prof - a.prof || b.rev - a.rev; }), tot: tot, miss: miss };
+  }
+  function reorder() {
+    var d = D(); if (!d) return [];
+    var now = Date.now(), out = [];
+    products().forEach(function (p) {
+      var l = window.__stockLeft ? window.__stockLeft(p) : null; if (l == null) return;
+      var k = String(p.n).trim().toLowerCase(), sold = 0, from = now - 30 * 86400000;
+      d.entries.forEach(function (e) { if (e.type === 'sale' && (Number(e.ts) || 0) >= from) (e.items || []).forEach(function (i) { if (String(i.name).trim().toLowerCase() === k) sold += Number(i.qty) || 0; }); });
+      var first = Math.max(from, Number(p.at) || from), days = Math.max(7, (now - first) / 86400000), rate = sold / days;
+      if (rate <= 0) return; var left = l / rate; if (left < 10) out.push({ n: p.n, left: l, days: Math.max(0, Math.round(left)), rate: rate });
+    });
+    out.sort(function (a, b) { return a.days - b.days; }); return out;
+  }
+  function topShops() {
+    var d = D(); if (!d) return []; var m = monthS(), per = {};
+    d.entries.forEach(function (e) { if (e.type === 'sale' && String(e.date).indexOf(m) === 0) per[e.shopId] = (per[e.shopId] || 0) + (Number(e.total) || 0); });
+    return d.shops.map(function (s) { return { s: s, sales: per[s.id] || 0, bal: d.balance(s.id) }; }).filter(function (x) { return x.sales > 0; }).sort(function (a, b) { return b.sales - a.sales; });
+  }
+
+  /* pages */
+  function rk(i, title, sub, val, cls, fn) {
+    var r = el('div', 'rk' + (cls ? ' ' + cls : '')), n = el('span', 'n' + (i < 3 ? ' g' + (i + 1) : ''), String(i + 1));
+    var m = el('div', 'm'); m.appendChild(el('b', '', title)); if (sub) m.appendChild(el('small', '', sub)); r.appendChild(n); r.appendChild(m); r.appendChild(el('span', 'v', val));
+    if (fn) { r.style.cursor = 'pointer'; r.addEventListener('click', fn); } return r;
+  }
+  function openShopLater(id) { window.__closePage(); setTimeout(function () { window.__openShop(id); }, 30); }
+  function pagePromises() {
+    var b = el('div'), l = promiseList();
+    if (!l.length) { var c = el('div', 'card'); c.textContent = 'No promises saved. Open a shop, tap Details, then Payment promise date.'; b.appendChild(c); }
+    l.forEach(function (x, i) { b.appendChild(rk(i, x.s.shopName, (x.st === 'late' ? 'Promised ' + x.d + ' (late)' : x.st === 'today' ? 'Promised for today' : 'Promised ' + x.d), money(x.a || x.bal), x.st === 'late' ? 'late' : '', function () { openShopLater(x.s.id); })); });
+    window.__openPage('Payment promises', b);
+  }
+  function pageProfit() {
+    var pd = profitData(), b = el('div'), s3 = el('div', 'sum3');
+    var sales = salesIn(monthS());
+    [[money(sales), 'Sales this month'], [money(pd.tot), 'Profit'], [sales ? Math.round(pd.tot / sales * 100) + '%' : '0%', 'Margin']].forEach(function (a) { var d = el('div'); d.appendChild(el('b', '', a[0])); d.appendChild(el('span', '', a[1])); s3.appendChild(d); });
+    b.appendChild(s3);
+    if (!pd.per.length) { var c = el('div', 'card'); c.textContent = 'No sales this month yet.'; b.appendChild(c); }
+    pd.per.forEach(function (o, i) { b.appendChild(rk(i, o.n, o.hasCost ? 'Sold ' + (Math.round(o.qty * 100) / 100) + ' | ' + money(o.rev) : 'Set buying cost in Items and prices', o.hasCost ? money(o.prof) : '-', o.hasCost ? '' : '')); });
+    if (pd.miss > 0) { var n = el('p', 'muted small', money(pd.miss) + ' of sales has no buying cost, so it is not counted in profit.'); b.appendChild(n); }
+    window.__openPage('Profit this month', b);
+  }
+  function pageTop() {
+    var l = topShops(), b = el('div');
+    if (!l.length) { var c = el('div', 'card'); c.textContent = 'No sales this month yet.'; b.appendChild(c); }
+    l.slice(0, 15).forEach(function (x, i) { b.appendChild(rk(i, x.s.shopName, x.bal > 0 ? 'Owes ' + money(x.bal) : 'Settled', money(x.sales), '', function () { openShopLater(x.s.id); })); });
+    window.__openPage('Top shops this month', b);
+  }
+  function pageReorder() {
+    var l = reorder(), b = el('div');
+    if (!l.length) { var c = el('div', 'card'); c.textContent = 'Nothing to reorder now.'; b.appendChild(c); }
+    l.forEach(function (x, i) { b.appendChild(rk(i, x.n, 'Left ' + (Math.round(x.left * 100) / 100) + ' | sells about ' + (Math.round(x.rate * 10) / 10) + ' per day', x.days <= 0 ? 'Now' : x.days + (x.days === 1 ? ' day' : ' days'), x.days <= 3 ? 'late' : '')); });
+    window.__openPage('Order from supplier soon', b);
+  }
+  function priceText() {
+    var biz = (document.querySelector('.top .brand span:last-child') || {}).textContent || 'Adnan Traders';
+    var l = products().sort(function (a, b) { return String(a.n).localeCompare(String(b.n)); });
+    return biz.trim() + ' - Price list\n' + todayS() + '\n\n' + l.map(function (p) { return p.n + ': ' + money(p.p); }).join('\n');
+  }
+  function pagePrices() {
+    var l = products().sort(function (a, b) { return String(a.n).localeCompare(String(b.n)); }), b = el('div');
+    if (!l.length) { var c = el('div', 'card'); c.textContent = 'No items yet. Add them in Settings, Items and prices.'; b.appendChild(c); }
+    l.forEach(function (p, i) { b.appendChild(rk(i, p.n, '', money(p.p))); });
+    if (l.length) {
+      var row = el('div', 'row'); var w = el('button', 'btn primary', 'Send on WhatsApp'); w.type = 'button';
+      w.addEventListener('click', function () { var u = 'https://wa.me/?text=' + encodeURIComponent(priceText()); if (window.Capacitor) location.href = u; else window.open(u, '_blank'); });
+      var cp = el('button', 'btn', 'Copy'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(priceText()); toast('Price list copied'); } catch (e) { toast('Could not copy'); } });
+      row.appendChild(w); row.appendChild(cp); b.appendChild(row);
+    }
+    window.__openPage('Price list', b);
+  }
+
+  /* today rows */
+  var host = null, tg = null;
+  function addRow(h, bg, path, title, sub, fn, badge) {
+    var b = el('button', 'orow'); b.type = 'button';
+    b.innerHTML = ico(bg, path) + '<span class="otx"></span><span class="osub"></span>' + CH;
+    b.querySelector('.otx').textContent = title; b.querySelector('.osub').textContent = sub || '';
+    if (badge) { var bd = el('span', 'alert-badge', badge); b.insertBefore(bd, b.querySelector('.osub')); }
+    b.addEventListener('click', fn); h.appendChild(b);
+  }
+  function paint() {
+    var dt = $('dayTotal'); if (!dt) return; var d = D(); if (!d) return;
+    if (!tg || !tg.parentNode) { tg = el('button', ''); tg.id = 'tgt'; tg.type = 'button'; dt.parentNode.insertBefore(tg, dt.nextSibling);
+      tg.addEventListener('click', function () { var cur = localStorage.getItem('adnan-traders-target') || ''; var v = prompt('Daily sales target (Rs). Leave empty to remove:', cur); if (v === null) return; v = String(v).replace(/,/g, '').trim(); try { if (v && isFinite(+v) && +v > 0) localStorage.setItem('adnan-traders-target', v); else localStorage.removeItem('adnan-traders-target'); } catch (e) {} paint(); }); }
+    var target = Number(localStorage.getItem('adnan-traders-target')) || 0, sold = salesIn(todayS());
+    tg.innerHTML = '<div class="th"><span>Today\'s target</span><span></span></div><div class="tb"><i></i></div>';
+    tg.querySelector('.th span:last-child').textContent = target ? money(sold) + ' of ' + money(target) : 'Tap to set a daily target';
+    tg.querySelector('.tb i').style.width = target ? Math.min(100, Math.round(sold / target * 100)) + '%' : '0%';
+    var ar = $('alertRows'); if (!ar) return;
+    if (!host || !host.parentNode) { host = el('div', 'orows'); host.id = 'moreRows'; host.style.margin = '8px 0 0'; ar.parentNode.insertBefore(host, ar.nextSibling); }
+    host.textContent = '';
+    var pr = promiseList(), due = pr.filter(function (x) { return x.st !== 'soon'; });
+    if (pr.length) addRow(host, '#00897B', P_ICON, 'Payment promises', due.length ? due.length + ' due now' : pr.length + ' coming', pagePromises, due.length ? String(due.length) : '');
+    var ro = reorder(); if (ro.length) addRow(host, '#F4511E', 'M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7L12 2z', 'Order from supplier', ro.length + (ro.length === 1 ? ' item' : ' items') + ' running out', pageReorder);
+    addRow(host, '#1E8E3E', 'M11 2v2.1A6 6 0 0 0 6 10c0 3 2.2 4 5 4.8 2 .5 2.6 1 2.6 1.8 0 .9-.9 1.5-2.1 1.5-1.3 0-2.2-.6-2.4-1.7H6.5c.2 2.1 1.7 3.3 4.5 3.7V22h2v-2.1c2.7-.4 4.4-2 4.4-4 0-2.6-2-3.7-4.8-4.4-1.9-.5-2.8-.9-2.8-1.8 0-.8.8-1.4 2-1.4s2 .6 2.2 1.5h2.2c-.2-1.8-1.4-3-3.6-3.4V2h-2z', 'Profit this month', money(profitData().tot), pageProfit);
+    addRow(host, '#F9AB00', 'M5 16 3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3H5v2h14v-2z', 'Top shops', 'This month', pageTop);
+    addRow(host, '#1A73E8', 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM8 17H5v-2h3v2zm0-4H5v-2h3v2zm0-4H5V7h3v2zm11 8h-9v-2h9v2zm0-4h-9v-2h9v2zm0-4h-9V7h9v2z', 'Price list', 'Share with shops', pagePrices);
+    /* shop list legend */
+    var sl = $('shopList'); if (sl && !$('agel')) { var lg = el('div', 'agel'); lg.id = 'agel'; lg.innerHTML = '<span><i style="background:#1E8E3E"></i>Paid within 15 days</span><span><i style="background:#F9AB00"></i>15-30 days</span><span><i style="background:#D93025"></i>Over 30 days</span>'; sl.parentNode.insertBefore(lg, sl); }
+  }
+  window.addEventListener('at-changed', function () { setTimeout(paint, 80); });
+  window.addEventListener('settings-changed', function () { setTimeout(paint, 80); });
+  setInterval(paint, 4000); setTimeout(paint, 700); setTimeout(paint, 2200);
+})();
+</script>
+<script>
+/* v3.6: icons on form labels */
+(function () {
+  var M = {
+    fShop: ['#1A73E8', 'M4 4h16l2 5v2h-1v9H3v-9H2V9l2-5zm3 9v5h4v-5H7z'],
+    fOwner: ['#7B1FA2', 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5z'],
+    fPhone: ['#188038', 'M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'],
+    fLocation: ['#D93025', 'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+    fMap: ['#1E8E3E', 'M20.5 3l-.2.1L15 5.2 9 3 3.4 4.9a.5.5 0 0 0-.4.5v15.1a.5.5 0 0 0 .5.5l.2-.1L9 18.8l6 2.1 5.6-1.9a.5.5 0 0 0 .4-.5V3.5a.5.5 0 0 0-.5-.5zM15 19l-6-2.1V5l6 2.1V19z'],
+    fDay: ['#00897B', 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v10H5V10h14z'],
+    fOpening: ['#E37400', 'M3 5h18v3H3V5zm0 5h18v9H3v-9zm4 3v2h5v-2H7z'],
+    fLimit: ['#7B1FA2', 'M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z'],
+    pdName: ['#1A73E8', 'M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .5.2 1 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'],
+    pdPrice: ['#1E8E3E', 'M11 2v2.1A6 6 0 0 0 6 10c0 3 2.2 4 5 4.8 2 .5 2.6 1 2.6 1.8 0 .9-.9 1.5-2.1 1.5-1.3 0-2.2-.6-2.4-1.7H6.5c.2 2.1 1.7 3.3 4.5 3.7V22h2v-2.1c2.7-.4 4.4-2 4.4-4 0-2.6-2-3.7-4.8-4.4-1.9-.5-2.8-.9-2.8-1.8 0-.8.8-1.4 2-1.4s2 .6 2.2 1.5h2.2c-.2-1.8-1.4-3-3.6-3.4V2h-2z'],
+    pdCost: ['#E37400', 'M3 5h18v3H3V5zm0 5h18v9H3v-9zm4 3v2h5v-2H7z'],
+    profName: ['#7B1FA2', 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5z'],
+    profMail: ['#D93025', 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z']
+  };
+  function run() {
+    Object.keys(M).forEach(function (id) {
+      var l = document.querySelector('label[for="' + id + '"]'); if (!l || l.querySelector('.lt')) return;
+      var n = l.firstChild; while (n && !(n.nodeType === 3 && n.nodeValue.trim())) n = n.nextSibling; if (!n) return;
+      var w = document.createElement('span'); w.className = 'lt';
+      w.innerHTML = '<span class="li" style="background:' + M[id][0] + '"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="' + M[id][1] + '"/></svg></span>';
+      var t = document.createElement('span'); t.textContent = n.nodeValue.trim(); w.appendChild(t);
+      l.replaceChild(w, n);
+    });
+  }
+  run(); setTimeout(run, 800);
 })();
 </script>
 </body>
