@@ -1047,7 +1047,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.6';
+  var APP_VERSION = '3.7';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -3984,6 +3984,184 @@ function atQRDraw(canvas, text, px) {
     });
   }
   run(); setTimeout(run, 800);
+})();
+</script>
+<style>
+.qa{display:flex;gap:8px;margin-top:8px}.qa button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.qa button .qi{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.cpick{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 0 10px;border-radius:14px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--accent);font:inherit;font-weight:600}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.mnav b{font-size:16px}.mnav button{width:38px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:18px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.mgrid>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}.mgrid b{display:block;font-size:16px}.mgrid span{font-size:12px;color:var(--muted)}.mgrid em{font-style:normal;font-size:11.5px;font-weight:700}.up{color:#188038}.dn{color:#D93025}
+.mh{font-weight:700;font-size:14px;margin:12px 2px 6px}
+</style>
+<script>
+/* ===== v3.7: quick actions, phone contacts picker, month-end report ===== */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function money(n) { return 'Rs ' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US'); }
+  function ico(bg, path) { return '<span class="oic" style="background:' + bg + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="' + path + '"/></svg></span>'; }
+  function svg(path, s) { return '<svg viewBox="0 0 24 24" width="' + (s || 16) + '" height="' + (s || 16) + '" aria-hidden="true"><path fill="currentColor" d="' + path + '"/></svg>'; }
+  function D() { try { return window.__AT && window.__AT.data && window.__AT.data(); } catch (e) { return null; } }
+  function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
+  var PLUS = 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z', CASH = 'M2 6h20v12H2V6zm10 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', BOOK = 'M3 3h18v4H3V3zm0 6h18v12H3V9zm4 3v2h10v-2H7z', USER = 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5z';
+  function tab(n) { var t = document.querySelector('.tab[data-tab="' + n + '"]'); if (t) t.click(); }
+
+  /* ---------- Today quick buttons ---------- */
+  function rk(title, sub, val, fn) {
+    var r = el('div', 'rk'); r.style.cursor = 'pointer';
+    var m = el('div', 'm'); m.appendChild(el('b', '', title)); if (sub) m.appendChild(el('small', '', sub));
+    r.appendChild(m); r.appendChild(el('span', 'v', val)); r.addEventListener('click', fn); return r;
+  }
+  function payPage() {
+    var d = D(); if (!d) return; var box = el('div'), q = el('input', 'search'); q.type = 'search'; q.placeholder = 'Search shop'; box.appendChild(q);
+    var list = el('div'); box.appendChild(list);
+    function draw() {
+      list.textContent = ''; var k = q.value.trim().toLowerCase();
+      var rows = d.shops.filter(function (s) { return !k || String(s.shopName).toLowerCase().indexOf(k) >= 0 || String(s.owner || '').toLowerCase().indexOf(k) >= 0; })
+        .map(function (s) { return { s: s, b: d.balance(s.id) }; }).sort(function (a, b) { return b.b - a.b; });
+      if (!rows.length) list.appendChild(el('p', 'muted small', d.shops.length ? 'No match found.' : 'No shops yet.'));
+      rows.forEach(function (x) {
+        list.appendChild(rk(x.s.shopName, x.b > 0 ? 'Owes you' : 'Settled', x.b > 0 ? money(x.b) : '-', function () {
+          window.__closePage(); setTimeout(function () { window.__openShop(x.s.id); setTimeout(function () { var p = document.querySelector('.orow[data-src="foldPay"]'); if (p) p.click(); }, 120); }, 40);
+        }));
+      });
+    }
+    q.addEventListener('input', draw); draw(); window.__openPage('Payment received from', box);
+  }
+  function addQA() {
+    var anchor = $('tgt') || $('dayTotal'); if (!anchor || $('qa')) return;
+    var q = el('div', 'qa'); q.id = 'qa';
+    var a = el('button'); a.type = 'button'; a.innerHTML = '<span class="qi" style="background:#1A73E8">' + svg(PLUS, 16) + '</span>Add shop';
+    a.addEventListener('click', function () { tab('shops'); setTimeout(function () { var n = $('newShopBtn'); if (n) n.click(); }, 60); });
+    var b = el('button'); b.type = 'button'; b.innerHTML = '<span class="qi" style="background:#188038">' + svg(CASH, 16) + '</span>Payment received';
+    b.addEventListener('click', payPage);
+    q.appendChild(a); q.appendChild(b); anchor.parentNode.insertBefore(q, anchor.nextSibling);
+  }
+
+  /* ---------- Phone contacts picker ---------- */
+  function fillFromContact(name, phone, addr) {
+    function setv(id, v, force) { var e = $(id); if (e && v && (force || !e.value.trim())) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } }
+    setv('fShop', name); setv('fPhone', phone, true); setv('fLocation', addr);
+    toast('Contact added to the form');
+  }
+  function contactsPage(all) {
+    var box = el('div'), q = el('input', 'search'); q.type = 'search'; q.placeholder = 'Search name or number'; box.appendChild(q);
+    var list = el('div'); box.appendChild(list);
+    function draw() {
+      list.textContent = ''; var k = q.value.trim().toLowerCase(), n = 0;
+      for (var i = 0; i < all.length && n < 80; i++) {
+        var c = all[i], hay = (c.name + ' ' + c.phone).toLowerCase(); if (k && hay.indexOf(k) < 0) continue; n++;
+        (function (c) { list.appendChild(rk(c.name || c.phone, c.phone, '', function () { window.__closePage(); fillFromContact(c.name, c.phone, c.addr); })); })(c);
+      }
+      if (!n) list.appendChild(el('p', 'muted small', 'No contact found.'));
+    }
+    q.addEventListener('input', draw); draw(); window.__openPage('Choose a contact', box);
+  }
+  function pickContact() {
+    if (navigator.contacts && navigator.contacts.select && !window.Capacitor) {
+      navigator.contacts.select(['name', 'tel', 'address'], { multiple: false }).then(function (r) {
+        if (!r || !r.length) return; var c = r[0]; fillFromContact((c.name || [])[0] || '', (c.tel || [])[0] || '', (c.address && c.address[0] && (c.address[0].addressLine || []).join(' ')) || '');
+      }, function () { toast('Could not open contacts'); }); return;
+    }
+    var P; try { P = window.__plug('Contacts'); } catch (e) { toast('Contacts work only in the Android app'); return; }
+    toast('Opening contacts...');
+    Promise.resolve(P.requestPermissions ? P.requestPermissions() : null).then(function (pm) {
+      if (pm && pm.contacts && pm.contacts !== 'granted') { toast('Allow Contacts permission in phone settings'); return; }
+      return P.getContacts({ projection: { name: true, phones: true, postalAddresses: true } }).then(function (r) {
+        var out = [];
+        (r.contacts || []).forEach(function (c) {
+          var ph = (c.phones || []).filter(function (p) { return p && p.number; }); if (!ph.length) return;
+          var nm = (c.name && (c.name.display || [c.name.given, c.name.family].filter(Boolean).join(' '))) || '';
+          var ad = (c.postalAddresses && c.postalAddresses[0]) ? (c.postalAddresses[0].formatted || [c.postalAddresses[0].street, c.postalAddresses[0].city].filter(Boolean).join(', ')) : '';
+          ph.forEach(function (p) { out.push({ name: nm, phone: String(p.number).replace(/[^\d+]/g, ''), addr: ad }); });
+        });
+        out.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+        if (!out.length) { toast('No contacts with numbers found'); return; }
+        contactsPage(out);
+      });
+    }).catch(function () { toast('Contacts are not available. Update the app and allow Contacts.'); });
+  }
+  function addPicker() {
+    var f = $('shopForm'); if (!f || $('cpick')) return;
+    var b = el('button', 'cpick'); b.type = 'button'; b.id = 'cpick'; b.innerHTML = svg('M20 0H4v2h16V0zM4 24h16v-2H4v2zM20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 2.75A2.25 2.25 0 1 1 9.75 9 2.25 2.25 0 0 1 12 6.75zM17 17H7v-1.5c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z', 20) + '<span>Pick from phone contacts</span>';
+    b.addEventListener('click', pickContact);
+    var first = f.querySelector('label'); f.insertBefore(b, first);
+  }
+
+  /* ---------- Month-end report ---------- */
+  var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function monthData(pre) {
+    var d = D(), r = { sales: 0, recv: 0, bills: 0, prof: 0, miss: 0, shops: {}, items: {} };
+    if (!d) return r; var pm = {}; (jget('adnan-traders-products', [])).forEach(function (p) { pm[String(p.n).trim().toLowerCase()] = p; });
+    d.entries.forEach(function (e) {
+      if (String(e.date).indexOf(pre) !== 0) return;
+      if (e.type === 'payment') { r.recv += Number(e.amount) || 0; return; }
+      if (e.type !== 'sale') return;
+      var t = Number(e.total) || 0; r.sales += t; r.recv += Number(e.paid) || 0; r.bills++; r.shops[e.shopId] = (r.shops[e.shopId] || 0) + t;
+      (e.items || []).forEach(function (i) {
+        var k = String(i.name).trim().toLowerCase(), p = pm[k], q = Number(i.qty) || 0, pr = Number(i.price) || 0, o = r.items[k] || (r.items[k] = { n: i.name, qty: 0, rev: 0 });
+        o.qty += q; o.rev += q * pr; if (p && p.c != null) r.prof += q * (pr - Number(p.c)); else r.miss += q * pr;
+      });
+    });
+    return r;
+  }
+  function pct(a, b) { if (!b) return a ? '' : ''; var v = Math.round((a - b) / b * 100); return (v >= 0 ? '+' : '') + v + '% vs last month'; }
+  var MY = null;
+  function reportText(y, m, r, owed, tops, items) {
+    var biz = (document.querySelector('.top .brand span:last-child') || {}).textContent || 'Adnan Traders';
+    var L = [biz.trim() + ' - ' + MN[m] + ' ' + y + ' report', '', 'Sales: ' + money(r.sales), 'Received: ' + money(r.recv), 'Profit: ' + money(r.prof), 'Bills: ' + r.bills, 'Total owed now: ' + money(owed)];
+    if (tops.length) { L.push('', 'Top shops:'); tops.forEach(function (x, i) { L.push((i + 1) + '. ' + x.n + ' - ' + money(x.v)); }); }
+    if (items.length) { L.push('', 'Top items:'); items.forEach(function (x, i) { L.push((i + 1) + '. ' + x.n + ' - ' + (Math.round(x.qty * 100) / 100) + ' sold'); }); }
+    return L.join('\n');
+  }
+  function drawReport(box) {
+    box.textContent = ''; var y = MY.y, m = MY.m, pre = y + '-' + pad(m + 1), py = m === 0 ? y - 1 : y, pm = m === 0 ? 11 : m - 1;
+    var r = monthData(pre), pr = monthData(py + '-' + pad(pm + 1)), d = D();
+    var owed = d ? d.shops.reduce(function (a, s) { return a + Math.max(0, d.balance(s.id)); }, 0) : 0;
+    var nav = el('div', 'mnav'), pv = el('button', '', '‹'), nx = el('button', '', '›'); pv.type = nx.type = 'button';
+    pv.addEventListener('click', function () { MY.m--; if (MY.m < 0) { MY.m = 11; MY.y--; } drawReport(box); });
+    nx.addEventListener('click', function () { MY.m++; if (MY.m > 11) { MY.m = 0; MY.y++; } drawReport(box); });
+    nav.appendChild(pv); nav.appendChild(el('b', '', MN[m] + ' ' + y)); nav.appendChild(nx); box.appendChild(nav);
+    var g = el('div', 'mgrid');
+    function cell(v, l, ex, up) { var c = el('div'); c.appendChild(el('b', '', v)); c.appendChild(el('span', '', l)); if (ex) { c.appendChild(document.createElement('br')); c.appendChild(el('em', up ? 'up' : 'dn', ex)); } g.appendChild(c); }
+    cell(money(r.sales), 'Sales', pct(r.sales, pr.sales), r.sales >= pr.sales);
+    cell(money(r.recv), 'Money received', pct(r.recv, pr.recv), r.recv >= pr.recv);
+    cell(money(r.prof), 'Profit' + (r.miss > 0 ? ' (some items have no cost)' : ''), '', true);
+    cell(String(r.bills), 'Bills made', pr.bills ? (r.bills >= pr.bills ? '+' : '') + (r.bills - pr.bills) + ' vs last month' : '', r.bills >= pr.bills);
+    box.appendChild(g);
+    var tops = Object.keys(r.shops).map(function (id) { var s = d && d.shops.filter(function (x) { return x.id === id; })[0]; return { n: s ? s.shopName : 'Deleted shop', v: r.shops[id] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
+    var items = Object.keys(r.items).map(function (k) { return r.items[k]; }).sort(function (a, b) { return b.rev - a.rev; }).slice(0, 5);
+    var ow = el('div', 'rk'); var om = el('div', 'm'); om.appendChild(el('b', '', 'Total owed to you now')); om.appendChild(el('small', '', 'All shops together')); ow.appendChild(om); ow.appendChild(el('span', 'v', money(owed))); box.appendChild(ow);
+    if (tops.length) { box.appendChild(el('div', 'mh', 'Top shops')); tops.forEach(function (x, i) { var q = el('div', 'rk'), mm = el('div', 'm'); q.appendChild(el('span', 'n' + (i < 3 ? ' g' + (i + 1) : ''), String(i + 1))); mm.appendChild(el('b', '', x.n)); q.appendChild(mm); q.appendChild(el('span', 'v', money(x.v))); box.appendChild(q); }); }
+    if (items.length) { box.appendChild(el('div', 'mh', 'Top items')); items.forEach(function (x, i) { var q = el('div', 'rk'), mm = el('div', 'm'); q.appendChild(el('span', 'n' + (i < 3 ? ' g' + (i + 1) : ''), String(i + 1))); mm.appendChild(el('b', '', x.n)); mm.appendChild(el('small', '', (Math.round(x.qty * 100) / 100) + ' sold')); q.appendChild(mm); q.appendChild(el('span', 'v', money(x.rev))); box.appendChild(q); }); }
+    if (!r.bills && !r.recv) box.appendChild(el('p', 'muted small', 'No sales or payments in this month.'));
+    var row = el('div', 'row'); row.style.marginTop = '12px';
+    var w = el('button', 'btn primary', 'Send on WhatsApp'); w.type = 'button';
+    w.addEventListener('click', function () { var u = 'https://wa.me/?text=' + encodeURIComponent(reportText(y, m, r, owed, tops, items)); if (window.Capacitor) location.href = u; else window.open(u, '_blank'); });
+    var c = el('button', 'btn', 'Copy'); c.type = 'button'; c.addEventListener('click', function () { try { navigator.clipboard.writeText(reportText(y, m, r, owed, tops, items)); toast('Report copied'); } catch (e) { toast('Could not copy'); } });
+    row.appendChild(w); row.appendChild(c); box.appendChild(row);
+  }
+  function reportPage(prev) {
+    var n = new Date(); MY = { y: n.getFullYear(), m: n.getMonth() };
+    if (prev) { MY.m--; if (MY.m < 0) { MY.m = 11; MY.y--; } }
+    var box = el('div'); drawReport(box); window.__openPage('Month-end report', box);
+  }
+  function addReportRow() {
+    var h = $('moreRows'); if (!h) return;
+    if ($('mrRow')) return;
+    var n = new Date(), last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(), endNear = n.getDate() >= last - 2, startNear = n.getDate() <= 3;
+    var b = el('button', 'orow'); b.id = 'mrRow'; b.type = 'button';
+    b.innerHTML = ico('#5E35B1', BOOK) + '<span class="otx">Month-end report</span><span class="osub"></span><span class="chv">›</span>';
+    b.querySelector('.osub').textContent = startNear ? 'Last month is ready' : endNear ? 'Month is ending, see it' : MN[n.getMonth()];
+    if (startNear || endNear) { var bd = el('span', 'alert-badge', '!'); b.insertBefore(bd, b.querySelector('.osub')); }
+    b.addEventListener('click', function () { reportPage(startNear); }); h.appendChild(b);
+  }
+  function tick() { addQA(); addPicker(); addReportRow(); }
+  setInterval(tick, 1500); setTimeout(tick, 900); setTimeout(tick, 2500);
 })();
 </script>
 </body>
