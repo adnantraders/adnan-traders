@@ -1047,7 +1047,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.7';
+  var APP_VERSION = '3.8';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1154,7 +1154,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 
   /* ---------- tabs ---------- */
   function showTab(name) {
-    S.openShop = null; S.returnShop = null; window.__afterSettings = false; $('view-shop').hidden = true; $('receiptBox').hidden = true; if (window.__closeAllPages) window.__closeAllPages();
+    S.openShop = null; S.returnShop = null; window.__afterSettings = false; window.__homeAfter = false; $('view-shop').hidden = true; $('receiptBox').hidden = true; if (window.__closeAllPages) window.__closeAllPages();
     ['today', 'shops', 'visits', 'backup'].forEach(function (n) { $('view-' + n).hidden = n !== name; });
     document.querySelectorAll('.tab').forEach(function (b) {
       if (b.getAttribute('data-tab') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -3383,7 +3383,9 @@ details.fold>form,details.fold>.card{margin-top:8px}
   window.__layer = { push: push, drop: drop };
   /* Android app: the phone back button goes back one step at a time (page, receipt, shop, tab), then asks twice to exit */
   function handleBack() {
-    var c = stack.pop(); if (c) { c(); return; }
+    var c = stack.pop(); if (c) { var ha = window.__homeAfter; c(); if (ha) { var c2; while ((c2 = stack.pop())) { try { c2(); } catch (e) {} } }
+      if (!stack.length && ha) { window.__homeAfter = false; setTimeout(function () { var td0 = document.querySelector('.tab[data-tab="today"]'); if (td0) td0.click(); }, 160); } return; }
+    window.__homeAfter = false;
     var cu = document.querySelector('.tab[aria-current="page"]');
     if (cu && cu.getAttribute('data-tab') !== 'today') { var td = document.querySelector('.tab[data-tab="today"]'); if (td) td.click(); return; }
     var now = Date.now();
@@ -4025,7 +4027,7 @@ function atQRDraw(canvas, text, px) {
       if (!rows.length) list.appendChild(el('p', 'muted small', d.shops.length ? 'No match found.' : 'No shops yet.'));
       rows.forEach(function (x) {
         list.appendChild(rk(x.s.shopName, x.b > 0 ? 'Owes you' : 'Settled', x.b > 0 ? money(x.b) : '-', function () {
-          window.__closePage(); setTimeout(function () { window.__openShop(x.s.id); setTimeout(function () { var p = document.querySelector('.orow[data-src="foldPay"]'); if (p) p.click(); }, 120); }, 40);
+          window.__closePage(); setTimeout(function () { window.__openShop(x.s.id); window.__homeAfter = true; setTimeout(function () { var p = document.querySelector('.orow[data-src="foldPay"]'); if (p) p.click(); }, 120); }, 40);
         }));
       });
     }
@@ -4035,7 +4037,7 @@ function atQRDraw(canvas, text, px) {
     var anchor = $('tgt') || $('dayTotal'); if (!anchor || $('qa')) return;
     var q = el('div', 'qa'); q.id = 'qa';
     var a = el('button'); a.type = 'button'; a.innerHTML = '<span class="qi" style="background:#1A73E8">' + svg(PLUS, 16) + '</span>Add shop';
-    a.addEventListener('click', function () { tab('shops'); setTimeout(function () { var n = $('newShopBtn'); if (n) n.click(); }, 60); });
+    a.addEventListener('click', function () { tab('shops'); setTimeout(function () { var n = $('newShopBtn'); if (n) n.click(); window.__homeAfter = true; }, 60); });
     var b = el('button'); b.type = 'button'; b.innerHTML = '<span class="qi" style="background:#188038">' + svg(CASH, 16) + '</span>Payment received';
     b.addEventListener('click', payPage);
     q.appendChild(a); q.appendChild(b); anchor.parentNode.insertBefore(q, anchor.nextSibling);
@@ -4068,9 +4070,19 @@ function atQRDraw(canvas, text, px) {
     }
     var P; try { P = window.__plug('Contacts'); } catch (e) { toast('Contacts work only in the Android app'); return; }
     toast('Opening contacts...');
-    Promise.resolve(P.requestPermissions ? P.requestPermissions() : null).then(function (pm) {
+    function er(e) { return String((e && (e.message || e.errorMessage || e.code)) || e || 'unknown').slice(0, 90); }
+    function load() {
+      var tries = [{ name: true, phones: true, postalAddresses: true }, { name: true, phones: true }];
+      var k = 0;
+      function go() {
+        return P.getContacts({ projection: tries[k] }).catch(function (e) { if (++k < tries.length) return go(); throw e; });
+      }
+      return go();
+    }
+    var pm0 = P.requestPermissions ? Promise.resolve().then(function () { return P.requestPermissions(); }).catch(function () { return null; }) : Promise.resolve(null);
+    pm0.then(function (pm) {
       if (pm && pm.contacts && pm.contacts !== 'granted') { toast('Allow Contacts permission in phone settings'); return; }
-      return P.getContacts({ projection: { name: true, phones: true, postalAddresses: true } }).then(function (r) {
+      return load().then(function (r) {
         var out = [];
         (r.contacts || []).forEach(function (c) {
           var ph = (c.phones || []).filter(function (p) { return p && p.number; }); if (!ph.length) return;
@@ -4082,13 +4094,16 @@ function atQRDraw(canvas, text, px) {
         if (!out.length) { toast('No contacts with numbers found'); return; }
         contactsPage(out);
       });
-    }).catch(function () { toast('Contacts are not available. Update the app and allow Contacts.'); });
+    }).catch(function (e) { toast('Contacts error: ' + er(e)); });
   }
   function addPicker() {
-    var f = $('shopForm'); if (!f || $('cpick')) return;
-    var b = el('button', 'cpick'); b.type = 'button'; b.id = 'cpick'; b.innerHTML = svg('M20 0H4v2h16V0zM4 24h16v-2H4v2zM20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 2.75A2.25 2.25 0 1 1 9.75 9 2.25 2.25 0 0 1 12 6.75zM17 17H7v-1.5c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z', 20) + '<span>Pick from phone contacts</span>';
-    b.addEventListener('click', pickContact);
-    var first = f.querySelector('label'); f.insertBefore(b, first);
+    var ph = $('fPhone'); if (!ph || $('cpick')) return;
+    var w = el('div'); w.style.cssText = 'display:flex;gap:8px;align-items:stretch';
+    ph.parentNode.insertBefore(w, ph); w.appendChild(ph); ph.style.flex = '1'; ph.style.minWidth = '0';
+    var b = el('button'); b.type = 'button'; b.id = 'cpick'; b.title = 'Pick from phone contacts'; b.setAttribute('aria-label', 'Pick from phone contacts');
+    b.style.cssText = 'flex:none;width:50px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;padding:0';
+    b.innerHTML = svg('M20 0H4v2h16V0zM4 24h16v-2H4v2zM20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 2.75A2.25 2.25 0 1 1 9.75 9 2.25 2.25 0 0 1 12 6.75zM17 17H7v-1.5c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z', 24);
+    b.addEventListener('click', pickContact); w.appendChild(b);
   }
 
   /* ---------- Month-end report ---------- */
