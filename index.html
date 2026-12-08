@@ -1047,7 +1047,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.8';
+  var APP_VERSION = '3.8.1';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -4079,10 +4079,11 @@ function atQRDraw(canvas, text, px) {
       }
       return go();
     }
-    var pm0 = P.requestPermissions ? Promise.resolve().then(function () { return P.requestPermissions(); }).catch(function () { return null; }) : Promise.resolve(null);
-    pm0.then(function (pm) {
-      if (pm && pm.contacts && pm.contacts !== 'granted') { toast('Allow Contacts permission in phone settings'); return; }
-      return load().then(function (r) {
+    function ask() { return Promise.resolve().then(function () { return P.requestPermissions(); }).catch(function () { return null; }); }
+    var pm0 = load().then(function (r) { return { r: r }; }, function () { return ask().then(function (pm) { if (pm && pm.contacts && pm.contacts !== 'granted') return { denied: true }; return load().then(function (r) { return { r: r }; }); }); });
+    pm0.then(function (o) {
+      if (o.denied) { toast('Allow Contacts permission in phone settings'); return; }
+      return Promise.resolve(o.r).then(function (r) {
         var out = [];
         (r.contacts || []).forEach(function (c) {
           var ph = (c.phones || []).filter(function (p) { return p && p.number; }); if (!ph.length) return;
