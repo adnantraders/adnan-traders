@@ -1048,7 +1048,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.9';
+  var APP_VERSION = '4.0';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1282,13 +1282,15 @@ details.fold>form,details.fold>.card{margin-top:8px}
     if (NATIVE) location.href = wl; else window.open(wl, '_blank');
   }
   function avColor(n) { var x = 0, s = String(n || '?'); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return 'hsl(' + x + ',55%,42%)'; }
-  function agingOf(id) {
-    var last = '';
-    S.entries.forEach(function (e) { if (e.shopId !== id) return; var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && e.date > last) last = e.date; });
-    if (!last) return 'r';
-    var a = last.split('-'), d = Math.floor((Date.now() - new Date(+a[0], +a[1] - 1, +a[2]).getTime()) / 86400000);
-    return d >= 30 ? 'r' : d >= 15 ? 'y' : 'g';
+  function overdueDays(id) {
+    var last = '', first = '';
+    S.entries.forEach(function (e) { if (e.shopId !== id) return; var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && e.date > last) last = e.date; if (e.type === 'sale' && (!first || e.date < first)) first = e.date; });
+    var ref = last || first; if (!ref) return 0;
+    var a = ref.split('-'); return Math.floor((Date.now() - new Date(+a[0], +a[1] - 1, +a[2]).getTime()) / 86400000);
   }
+  function agingOf(id) { var d = overdueDays(id); return d >= 30 ? 'r' : d >= 15 ? 'y' : 'g'; }
+  function holdOn(id) { try { return !!(JSON.parse(localStorage.getItem('adnan-traders-holds') || '{}')[id]); } catch (e) { return false; } }
+  function setHold(id, v) { var o = {}; try { o = JSON.parse(localStorage.getItem('adnan-traders-holds') || '{}'); } catch (e) {} if (v) o[id] = 1; else delete o[id]; try { localStorage.setItem('adnan-traders-holds', JSON.stringify(o)); } catch (e) {} }
   function renderShops() {
     renderChips();
     var q = toAscii($('shopSearch').value).trim().toLowerCase();
@@ -1311,7 +1313,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
       var bal = shopBalance(s), av = h('span', { class: 'mini' }, s.photo ? '' : String(s.shopName || '?').charAt(0).toUpperCase());
       if (s.photo) av.style.backgroundImage = 'url(' + s.photo + ')'; else av.style.background = avColor(s.shopName);
       var ag = bal > 0 ? agingOf(s.id) : '';
-      box.append(h('button', { class: 'srow' + (ag ? ' age-' + ag : ''), 'data-sid': s.id, type: 'button', onclick: function () { openShopPage(s.id); } },
+      box.append(h('button', { class: 'srow' + (ag ? ' age-' + ag : '') + (holdOn(s.id) ? ' hold' : ''), 'data-sid': s.id, type: 'button', onclick: function () { openShopPage(s.id); } },
         av, h('span', { class: 'nm' }, s.shopName),
         h('span', { class: 'bal ' + (bal > 0 ? 'owe' : 'ok') }, bal > 0 ? ((s.limit > 0 && bal > s.limit ? '\u26A0 ' : '') + money(bal)) : 'Settled'),
         h('span', { class: 'chv' }, '\u203A')));
@@ -1681,6 +1683,8 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var paidTxt = $('sPaid').value.trim(), paid = num(paidTxt);
     if (paidTxt && (paid == null || paid < 0)) { toast('Enter the paid amount as a number'); return; }
     var nb = r2(shopBalance(s) + total - (paid || 0));
+    var bal0 = shopBalance(s);
+    if (bal0 > 0 && (holdOn(s.id) || overdueDays(s.id) >= 30) && !confirm('OLD DUES FIRST\n\n' + s.shopName + ' already owes ' + money(bal0) + (overdueDays(s.id) >= 30 ? ' and has not paid for ' + overdueDays(s.id) + ' days' : '') + '.\n\nSave this new sale anyway?')) return;
     if (s.limit > 0 && nb > s.limit && !confirm('CREDIT LIMIT WARNING\n\n' + s.shopName + ' will owe ' + money(nb) + ' after this bill.\nTheir limit is ' + money(s.limit) + '.\n\nSave this sale anyway?')) return;
     var btn = $('saleSave'); btn.disabled = true;
     S.root.collection('entries').doc().set({ shopId: s.id, shopName: s.shopName, no: nextNo(), type: 'sale', date: $('sDate').value || today(), items: items, total: total, paid: paid || 0, note: $('sNote').value.trim(), ts: Date.now() })
@@ -1821,6 +1825,8 @@ details.fold>form,details.fold>.card{margin-top:8px}
     dt.append(drow2('#C2185B', PIN, 'Log visit', function () { startVisit(s.id); }));
     if (shopBalance(s) > 0) dt.append(drow2('#E37400', 'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z', 'Remind', function () { remind(s); }));
     dt.append(drow2('#00897B', 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v10H5V10h14z', (window.__promiseOf && window.__promiseOf(s.id)) ? 'Promise: ' + window.__promiseOf(s.id).d : 'Payment promise date', function () { if (window.__promisePage) window.__promisePage(s); }));
+    var holdRow = drow2('#B3261E', 'M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z', holdOn(s.id) ? 'Old dues first: ON (tap to turn off)' : 'Old dues first: OFF (tap to turn on)', function () { setHold(s.id, !holdOn(s.id)); var tx = holdRow.querySelector('.otx'); if (tx) tx.textContent = holdOn(s.id) ? 'Old dues first: ON (tap to turn off)' : 'Old dues first: OFF (tap to turn on)'; toast(holdOn(s.id) ? 'Hold on. App will warn before new sales.' : 'Hold turned off'); });
+    dt.append(holdRow);
     var armed = false, delr = drow2('#D93025', 'M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9z', 'Delete shop', function () {
       if (!armed) { armed = true; delr.querySelector('.otx').textContent = 'Tap again to delete this shop'; setTimeout(function () { armed = false; delr.querySelector('.otx').textContent = 'Delete shop'; }, 3000); return; }
       delShop(s); if (window.__closePage) window.__closePage();
@@ -3778,6 +3784,7 @@ function atQRDraw(canvas, text, px) {
 })();
 </script>
 <style>
+.srow{position:relative}.srow.hold::after{content:'HOLD';position:absolute;right:30px;top:4px;font-size:9px;font-weight:800;letter-spacing:.5px;color:#fff;background:#B3261E;border-radius:6px;padding:1px 5px}
 .srow.age-g{border-left:5px solid #1E8E3E}.srow.age-y{border-left:5px solid #F9AB00}.srow.age-r{border-left:5px solid #D93025}
 .agel{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 2px 8px}.agel i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 #tgt{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -3868,8 +3875,9 @@ function atQRDraw(canvas, text, px) {
   }
   function topShops() {
     var d = D(); if (!d) return []; var m = monthS(), per = {};
-    d.entries.forEach(function (e) { if (e.type === 'sale' && String(e.date).indexOf(m) === 0) per[e.shopId] = (per[e.shopId] || 0) + (Number(e.total) || 0); });
-    return d.shops.map(function (s) { return { s: s, sales: per[s.id] || 0, bal: d.balance(s.id) }; }).filter(function (x) { return x.sales > 0; }).sort(function (a, b) { return b.sales - a.sales; });
+    var pf = {}, pm = prodMap();
+    d.entries.forEach(function (e) { if (e.type === 'sale' && String(e.date).indexOf(m) === 0) { per[e.shopId] = (per[e.shopId] || 0) + (Number(e.total) || 0); (e.items || []).forEach(function (i) { var p = pm[String(i.name).trim().toLowerCase()]; if (p && p.c != null) pf[e.shopId] = (pf[e.shopId] || 0) + (Number(i.qty) || 0) * ((Number(i.price) || 0) - Number(p.c)); }); } });
+    return d.shops.map(function (s) { return { s: s, sales: per[s.id] || 0, prof: pf[s.id] || 0, bal: d.balance(s.id) }; }).filter(function (x) { return x.sales > 0; }).sort(function (a, b) { return (topShops.byProfit ? b.prof - a.prof : b.sales - a.sales); });
   }
 
   /* pages */
@@ -3896,10 +3904,17 @@ function atQRDraw(canvas, text, px) {
     window.__openPage('Profit this month', b);
   }
   function pageTop() {
-    var l = topShops(), b = el('div');
-    if (!l.length) { var c = el('div', 'card'); c.textContent = 'No sales this month yet.'; b.appendChild(c); }
-    l.slice(0, 15).forEach(function (x, i) { b.appendChild(rk(i, x.s.shopName, x.bal > 0 ? 'Owes ' + money(x.bal) : 'Settled', money(x.sales), '', function () { openShopLater(x.s.id); })); });
-    window.__openPage('Top shops this month', b);
+    var b = el('div'), tg = el('div', 'row'), a1 = el('button', 'btn sm', 'By sales'), a2 = el('button', 'btn sm', 'By profit'), body = el('div'); a1.type = a2.type = 'button';
+    tg.appendChild(a1); tg.appendChild(a2); tg.style.marginBottom = '8px'; b.appendChild(tg); b.appendChild(body);
+    function draw() {
+      body.textContent = ''; a1.className = 'btn sm' + (topShops.byProfit ? '' : ' primary'); a2.className = 'btn sm' + (topShops.byProfit ? ' primary' : '');
+      var l = topShops();
+      if (!l.length) { var c = el('div', 'card'); c.textContent = 'No sales this month yet.'; body.appendChild(c); }
+      l.slice(0, 15).forEach(function (x, i) { body.appendChild(rk(i, x.s.shopName, 'Sales ' + money(x.sales) + (x.bal > 0 ? ' | owes ' + money(x.bal) : ''), topShops.byProfit ? money(x.prof) : money(x.sales), '', function () { openShopLater(x.s.id); })); });
+      if (topShops.byProfit) body.appendChild(el('p', 'muted small', 'Profit counts only items that have a buying cost set.'));
+    }
+    a1.addEventListener('click', function () { topShops.byProfit = false; draw(); }); a2.addEventListener('click', function () { topShops.byProfit = true; draw(); });
+    topShops.byProfit = false; draw(); window.__openPage('Top shops this month', b);
   }
   function pageReorder() {
     var l = reorder(), b = el('div');
