@@ -1047,7 +1047,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.8.1';
+  var APP_VERSION = '3.8.2';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -4050,17 +4050,25 @@ function atQRDraw(canvas, text, px) {
     toast('Contact added to the form');
   }
   function contactsPage(all) {
-    var box = el('div'), q = el('input', 'search'); q.type = 'search'; q.placeholder = 'Search name or number'; box.appendChild(q);
-    var list = el('div'); box.appendChild(list);
+    var ov = el('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#f1f3f4);display:flex;flex-direction:column';
+    var hd = el('div'); hd.style.cssText = 'display:flex;align-items:center;gap:10px;padding:14px 12px;background:var(--accent,#1a73e8);color:#fff;font-weight:700;font-size:18px';
+    var bk = el('button'); bk.type = 'button'; bk.innerHTML = svg('M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z', 24); bk.style.cssText = 'background:none;border:0;color:#fff;padding:4px;display:grid;place-items:center';
+    hd.appendChild(bk); hd.appendChild(el('span', '', 'Choose a contact (' + all.length + ')'));
+    var q = el('input', 'search'); q.type = 'search'; q.placeholder = 'Search name or number'; q.style.cssText = 'margin:10px 12px 6px;width:auto';
+    var list = el('div'); list.style.cssText = 'flex:1;overflow:auto;padding:0 12px 20px';
+    ov.appendChild(hd); ov.appendChild(q); ov.appendChild(list); document.body.appendChild(ov);
+    var closer = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, shown = 200, matches = [];
+    function close() { if (window.__layer) window.__layer.drop(closer); closer(); }
+    if (window.__layer) window.__layer.push(closer);
+    bk.addEventListener('click', close);
     function draw() {
-      list.textContent = ''; var k = q.value.trim().toLowerCase(), n = 0;
-      for (var i = 0; i < all.length && n < 80; i++) {
-        var c = all[i], hay = (c.name + ' ' + c.phone).toLowerCase(); if (k && hay.indexOf(k) < 0) continue; n++;
-        (function (c) { list.appendChild(rk(c.name || c.phone, c.phone, '', function () { window.__closePage(); fillFromContact(c.name, c.phone, c.addr); })); })(c);
-      }
-      if (!n) list.appendChild(el('p', 'muted small', 'No contact found.'));
+      list.textContent = ''; var k = q.value.trim().toLowerCase().replace(/\s+/g, '');
+      matches = all.filter(function (c) { return !k || (c.name + ' ' + c.phone).toLowerCase().replace(/\s+/g, '').indexOf(k) >= 0; });
+      matches.slice(0, shown).forEach(function (c) { list.appendChild(rk(c.name || c.phone, c.phone, '', function () { close(); fillFromContact(c.name, c.phone, c.addr); })); });
+      if (matches.length > shown) { var m = el('button', 'btn', 'Show more (' + (matches.length - shown) + ' left)'); m.type = 'button'; m.style.margin = '8px 0'; m.addEventListener('click', function () { shown += 300; draw(); }); list.appendChild(m); }
+      if (!matches.length) list.appendChild(el('p', 'muted small', 'No contact found.'));
     }
-    q.addEventListener('input', draw); draw(); window.__openPage('Choose a contact', box);
+    q.addEventListener('input', function () { shown = 200; draw(); }); draw();
   }
   function pickContact() {
     if (navigator.contacts && navigator.contacts.select && !window.Capacitor) {
@@ -4091,6 +4099,7 @@ function atQRDraw(canvas, text, px) {
           var ad = (c.postalAddresses && c.postalAddresses[0]) ? (c.postalAddresses[0].formatted || [c.postalAddresses[0].street, c.postalAddresses[0].city].filter(Boolean).join(', ')) : '';
           ph.forEach(function (p) { out.push({ name: nm, phone: String(p.number).replace(/[^\d+]/g, ''), addr: ad }); });
         });
+        var seen = {}; out = out.filter(function (c) { var k = c.name + '|' + c.phone; if (seen[k]) return false; seen[k] = 1; return true; });
         out.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
         if (!out.length) { toast('No contacts with numbers found'); return; }
         contactsPage(out);
