@@ -760,6 +760,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
       <div class="rcbar">
         <button class="rcb back" type="button" id="rcClose">Back</button>
         <button class="rcb ic" type="button" id="rcShare" aria-label="Share receipt"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+        <button class="rcb ic" type="button" id="rcMsg" aria-label="Send as text message"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg></button>
         <button class="rcb ic" type="button" id="rcSave" aria-label="Save image"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg></button>
       </div>
     </div>
@@ -1047,7 +1048,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.8.2';
+  var APP_VERSION = '3.9';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -2190,6 +2191,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     navigator.share({ files: [f] }).catch(function (err) { if (err && err.name !== 'AbortError') toast('Sharing is blocked here. Use Save image.'); }).then(function () { setTimeout(function () { S.sharing = false; }, 400); });
   }
   $('rcShare').addEventListener('click', shareReceipt);
+  $('rcMsg').addEventListener('click', function () { if (!S.rc) return; var wl = 'https://wa.me/' + (S.rc.number || '') + '?text=' + encodeURIComponent(S.rc.text || ''); if (NATIVE) location.href = wl; else window.open(wl, '_blank'); });
 
   /* ---------- backup ---------- */
   function strip(d) { var o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); return o; }
@@ -2205,7 +2207,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     el.textContent = last + (META.changes ? ' | ' + plural(META.changes, 'change', 'changes') + ' since then' : '');
     var old = META.lastBackup ? (Date.now() - META.lastBackup) > 7 * 86400000 : true;
     var need = META.changes >= 10 || (META.changes > 0 && old);
-    showBanner(need ? 'Please save a backup file. ' + plural(META.changes, 'change is', 'changes are') + ' not in a backup yet. Open Settings, then Backup and restore.' : '');
+    showBanner(need ? 'Please save a backup file. ' + plural(META.changes, 'change is', 'changes are') + ' not in a backup yet' + (META.lastBackup ? ' (last backup ' + Math.floor((Date.now() - META.lastBackup) / 86400000) + ' days ago)' : '') + '. Open Settings, then Backup and restore.' : '');
   }
   function backupPayload() {
     return { app: 'adnan-traders', version: 2, savedAt: new Date().toISOString(), settings: { biz: bizName(), info: bizInfo(), profile: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || 'null'); } catch (e) { return null; } })(), products: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-products') || '[]'); } catch (e) { return []; } })(), promises: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-promises') || 'null'); } catch (e) { return null; } })(), target: localStorage.getItem('adnan-traders-target') || '' },
@@ -3949,6 +3951,7 @@ function atQRDraw(canvas, text, px) {
     addRow(host, '#1E8E3E', 'M11 2v2.1A6 6 0 0 0 6 10c0 3 2.2 4 5 4.8 2 .5 2.6 1 2.6 1.8 0 .9-.9 1.5-2.1 1.5-1.3 0-2.2-.6-2.4-1.7H6.5c.2 2.1 1.7 3.3 4.5 3.7V22h2v-2.1c2.7-.4 4.4-2 4.4-4 0-2.6-2-3.7-4.8-4.4-1.9-.5-2.8-.9-2.8-1.8 0-.8.8-1.4 2-1.4s2 .6 2.2 1.5h2.2c-.2-1.8-1.4-3-3.6-3.4V2h-2z', 'Profit this month', money(profitData().tot), pageProfit);
     addRow(host, '#F9AB00', 'M5 16 3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3H5v2h14v-2z', 'Top shops', 'This month', pageTop);
     addRow(host, '#1A73E8', 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM8 17H5v-2h3v2zm0-4H5v-2h3v2zm0-4H5V7h3v2zm11 8h-9v-2h9v2zm0-4h-9v-2h9v2zm0-4h-9V7h9v2z', 'Price list', 'Share with shops', pagePrices);
+    if (window.__afterMore) window.__afterMore();
     /* shop list legend */
     var sl = $('shopList'); if (sl && !$('agel')) { var lg = el('div', 'agel'); lg.id = 'agel'; lg.innerHTML = '<span><i style="background:#1E8E3E"></i>Paid within 15 days</span><span><i style="background:#F9AB00"></i>15-30 days</span><span><i style="background:#D93025"></i>Over 30 days</span>'; sl.parentNode.insertBefore(lg, sl); }
   }
@@ -4185,8 +4188,53 @@ function atQRDraw(canvas, text, px) {
     if (startNear || endNear) { var bd = el('span', 'alert-badge', '!'); b.insertBefore(bd, b.querySelector('.osub')); }
     b.addEventListener('click', function () { reportPage(startNear); }); h.appendChild(b);
   }
+  window.__afterMore = addReportRow;
   function tick() { addQA(); addPicker(); addReportRow(); }
   setInterval(tick, 1500); setTimeout(tick, 900); setTimeout(tick, 2500);
+})();
+</script>
+<script>
+/* ===== v3.9: remind overdue shops ===== */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function money(n) { return 'Rs ' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US'); }
+  function D() { try { return window.__AT && window.__AT.data && window.__AT.data(); } catch (e) { return null; } }
+  function overdue() {
+    var d = D(); if (!d) return []; var last = {}, now = Date.now();
+    d.entries.forEach(function (e) { var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && (!last[e.shopId] || e.date > last[e.shopId])) last[e.shopId] = e.date; });
+    var out = [];
+    d.shops.forEach(function (s) {
+      var b = d.balance(s.id); if (!(b > 0)) return; var l = last[s.id], days = 999;
+      if (l) { var a = l.split('-'); days = Math.floor((now - new Date(+a[0], +a[1] - 1, +a[2]).getTime()) / 86400000); }
+      if (days >= 30) out.push({ s: s, b: b, days: days });
+    });
+    return out.sort(function (x, y) { return y.b - x.b; });
+  }
+  function page() {
+    var l = overdue(), box = el('div');
+    box.appendChild(el('p', 'muted small', 'Shops that owe you and have not paid for 30 days or more. Tap the WhatsApp button to send a polite reminder.'));
+    if (!l.length) box.appendChild(el('div', 'card', 'No overdue shops. Good work.'));
+    l.forEach(function (x, i) {
+      var r = el('div', 'rk late'), n = el('span', 'n', String(i + 1)), m = el('div', 'm');
+      m.appendChild(el('b', '', x.s.shopName)); m.appendChild(el('small', '', (x.days >= 999 ? 'No payment yet' : x.days + ' days since last payment') + (x.s.phone ? '' : ' | no number')));
+      r.appendChild(n); r.appendChild(m); r.appendChild(el('span', 'v', money(x.b)));
+      var w = el('button', 'btn wa'); w.type = 'button'; w.setAttribute('aria-label', 'Remind on WhatsApp'); w.style.cssText = 'width:38px;min-width:38px;height:32px;padding:0;border-radius:999px;display:grid;place-items:center;flex:none';
+      w.innerHTML = '<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.4 4 15.04c0 2.12.55 4.18 1.6 6L4 28l7.1-1.86a12 12 0 0 0 4.94 1.06h.01C22.7 27.2 28 21.8 28 15.16 28 8.5 22.7 3 16.04 3zm6.4 17.1c-.27.76-1.57 1.45-2.17 1.5-.55.05-1.06.26-3.57-.74-3.02-1.2-4.93-4.3-5.08-4.5-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.6-.37.8-.37h.57c.18 0 .43-.07.67.5.25.6.85 2.07.93 2.22.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.32.38-.45.52-.15.15-.3.32-.13.62.17.3.77 1.27 1.65 2.05 1.13 1 2.08 1.32 2.38 1.47.3.15.47.12.65-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.72.82 2.02.97.3.15.5.22.57.35.07.12.07.72-.2 1.48z"/></svg>';
+      w.addEventListener('click', function (ev) { ev.stopPropagation(); if (window.__remind) window.__remind(x.s.id); });
+      r.appendChild(w); box.appendChild(r);
+    });
+    window.__openPage('Remind overdue shops', box);
+  }
+  function addRow() {
+    var h = $('moreRows'); if (!h || $('odRow')) return; var l = overdue(); if (!l.length) return;
+    var b = el('button', 'orow'); b.id = 'odRow'; b.type = 'button';
+    b.innerHTML = '<span class="oic" style="background:#25D366"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg></span><span class="otx">Remind overdue shops</span><span class="osub"></span><span class="chv">\u203A</span>';
+    b.querySelector('.osub').textContent = l.length + (l.length === 1 ? ' shop, 30+ days' : ' shops, 30+ days');
+    b.addEventListener('click', page); h.insertBefore(b, h.firstChild);
+  }
+  var prev = window.__afterMore; window.__afterMore = function () { if (prev) prev(); addRow(); };
 })();
 </script>
 </body>
