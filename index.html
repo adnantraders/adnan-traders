@@ -525,7 +525,10 @@ details.fold>form,details.fold>.card{margin-top:8px}
 .top .brand small{font-size:12.5px;margin-top:9px;white-space:nowrap;opacity:.95}
 .hdate{text-align:right;color:#fff;font-size:11.5px;line-height:1.3;white-space:nowrap;opacity:.95}
 .hdate b{display:block;font-family:var(--font-title);font-size:14px;letter-spacing:.04em;font-weight:700}
-.orows{display:grid;gap:7px;margin:12px 0}
+.orows{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:12px 0}
+html,body{max-width:100%;overflow-x:clip}
+.orow{min-width:0;max-width:100%}
+main,section,.pane,.card{min-width:0}
 .orow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(60,64,67,.1)}
 .orow:active{transform:scale(.99)}
 .orow .oic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
@@ -1049,7 +1052,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '4.2';
+  var APP_VERSION = '4.2.1';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
