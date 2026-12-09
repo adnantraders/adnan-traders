@@ -795,7 +795,8 @@ details.fold>form,details.fold>.card{margin-top:8px}
         </label>
       </div>
       <p class="muted small" style="margin:10px 0 0">Payment method</p>
-      <div class="chips" id="pMethods" style="margin:0"><button class="chip m on" type="button" data-m="Cash">Cash</button><button class="chip m" type="button" data-m="Easypaisa">Easypaisa</button><button class="chip m" type="button" data-m="Other">Other</button></div>
+      <div class="chips" id="pMethods" style="margin:0"><button class="chip m on" type="button" data-m="Cash">Cash</button><button class="chip m" type="button" data-m="Easypaisa">Easypaisa</button><button class="chip m" type="button" data-m="Other">Other</button><button class="chip m" type="button" data-m="Return">Goods returned</button></div>
+      <p class="muted small" style="margin:6px 0 0">Goods returned: enter the value of the returned goods and write the item in the note. It lowers the shop balance and is not counted as money received.</p>
       <label for="pNote">Note (optional)
         <input id="pNote" autocomplete="off">
       </label>
@@ -1048,7 +1049,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '4.1';
+  var APP_VERSION = '4.2';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -1284,7 +1285,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
   function avColor(n) { var x = 0, s = String(n || '?'); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return 'hsl(' + x + ',55%,42%)'; }
   function overdueDays(id) {
     var last = '', first = '';
-    S.entries.forEach(function (e) { if (e.shopId !== id) return; var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && e.date > last) last = e.date; if (e.type === 'sale' && (!first || e.date < first)) first = e.date; });
+    S.entries.forEach(function (e) { if (e.shopId !== id) return; var inn = (e.type === 'payment' && e.method !== 'Return') ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && e.date > last) last = e.date; if (e.type === 'sale' && (!first || e.date < first)) first = e.date; });
     var ref = last || first; if (!ref) return 0;
     var a = ref.split('-'); return Math.floor((Date.now() - new Date(+a[0], +a[1] - 1, +a[2]).getTime()) / 86400000);
   }
@@ -1733,7 +1734,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
         h('div', { class: 'line' }, h('span', {}, 'Left on this bill'), h('b', { class: 'num' }, money(left)))
       ));
     } else {
-      card.append(h('div', { class: 'row between' }, h('span', { class: 'pill good' }, 'Payment received'), h('span', { class: 'muted small' }, dayLabel(e.date))),
+      card.append(h('div', { class: 'row between' }, h('span', { class: 'pill good' }, e.method === 'Return' ? 'Goods returned' : 'Payment received'), h('span', { class: 'muted small' }, dayLabel(e.date))),
         h('div', { class: 'line', style: 'margin-top:6px' }, h('span', {}, 'Amount'), h('b', { class: 'num' }, money(e.amount))),
         e.method ? h('div', { class: 'line' }, h('span', {}, 'Method'), h('span', {}, e.method)) : null);
     }
@@ -1964,7 +1965,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var LH = 214, ly = top + TZ + 18;
     if (RC_LOGO.complete && RC_LOGO.naturalWidth) { var lw = LH * RC_LOGO.naturalWidth / RC_LOGO.naturalHeight; g.drawImage(RC_LOGO, W / 2 - lw / 2, ly, lw, LH); }
     else { g.textAlign = 'center'; g.fillStyle = GOLD; g.font = '700 50px Georgia, serif'; g.fillText('Adnan Trader', W / 2, ly + LH / 2); }
-    var title = (sale ? 'SALE RECEIPT' : 'PAYMENT RECEIPT').split('').join(String.fromCharCode(8202));
+    var title = (sale ? 'SALE RECEIPT' : (e.method === 'Return' ? 'RETURN NOTE' : 'PAYMENT RECEIPT')).split('').join(String.fromCharCode(8202));
     g.font = '700 21px' + F; var tw2 = g.measureText(title).width + 72, ty = ly + LH + 16;
     g.fillStyle = '#FFF6DC'; rr(W / 2 - tw2 / 2, ty, tw2, 46, 23); g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke();
     g.fillStyle = GOLD; g.beginPath(); g.moveTo(W / 2 - tw2 / 2 + 24, ty + 23); g.lineTo(W / 2 - tw2 / 2 + 30, ty + 17); g.lineTo(W / 2 - tw2 / 2 + 36, ty + 23); g.lineTo(W / 2 - tw2 / 2 + 30, ty + 29); g.fill();
@@ -1976,7 +1977,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     }
     y = ty + 46 + 18;
     /* status chip */
-    var due = after > 0, label = sale ? (due ? 'BALANCE DUE' : 'PAID IN FULL') : 'PAYMENT RECEIVED';
+    var due = after > 0, label = sale ? (due ? 'BALANCE DUE' : 'PAID IN FULL') : (e.method === 'Return' ? 'RETURN CREDIT' : 'PAYMENT RECEIVED');
     var chipCol = sale && due ? '#B3261E' : '#1F7A4D', chipBg = sale && due ? '#FCE8E6' : '#E3F4EA';
     g.font = '700 22px' + F; var cwid = g.measureText(label).width + 64; g.fillStyle = chipBg; rr(W / 2 - cwid / 2, y, cwid, 46, 23); g.fill();
     g.fillStyle = chipCol; g.beginPath(); g.arc(W / 2 - cwid / 2 + 24, y + 23, 7, 0, 7); g.fill();
@@ -2025,7 +2026,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
       kv('Total payable', money(r2(bef + (Number(e.total) || 0))), { bold: true });
       kv('Paid now', '- ' + money(e.paid), { color: '#1F7A4D', bold: true });
     } else {
-      kv('Payment received', '- ' + money(e.amount), { bold: true, color: '#1F7A4D' });
+      kv(e.method === 'Return' ? 'Goods returned' : 'Payment received', '- ' + money(e.amount), { bold: true, color: '#1F7A4D' });
       if (e.note) kv('Note', e.note);
     }
     y += 6;
@@ -3266,7 +3267,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     D.entries.forEach(function (e) {
       if (String(e.date).slice(0, 7) !== k) return;
       if (e.type === 'sale') { var t = Number(e.total) || 0, pd = Number(e.paid) || 0; sales += t; got += pd; credit += t - pd; bills++; by[e.shopName || 'Shop'] = (by[e.shopName || 'Shop'] || 0) + t; }
-      else if (e.type === 'payment') { var a = Number(e.amount) || 0; got += a; pays++; var mm = e.method || 'Other'; meth[mm] = (meth[mm] || 0) + a; }
+      else if ((e.type === 'payment' && e.method !== 'Return')) { var a = Number(e.amount) || 0; got += a; pays++; var mm = e.method || 'Other'; meth[mm] = (meth[mm] || 0) + a; }
     });
     var owed = 0, owing = 0; D.shops.forEach(function (s) { var b = D.balance(s.id); if (b > 0) { owed += b; owing++; } });
     line(box, 'Sales (' + bills + (bills === 1 ? ' bill)' : ' bills)'), money(sales), true);
@@ -3579,7 +3580,7 @@ details.fold>form,details.fold>.card{margin-top:8px}
     var d = D(); if (!d) return [];
     var last = {};
     d.entries.forEach(function (e) {
-      var inn = e.type === 'payment' ? Number(e.amount) || 0 : (Number(e.paid) || 0);
+      var inn = (e.type === 'payment' && e.method !== 'Return') ? Number(e.amount) || 0 : (Number(e.paid) || 0);
       if (inn > 0 && e.date && (!last[e.shopId] || e.date > last[e.shopId])) last[e.shopId] = e.date;
     });
     var out = [];
@@ -4142,7 +4143,7 @@ function atQRDraw(canvas, text, px) {
     if (!d) return r; var pm = {}; (jget('adnan-traders-products', [])).forEach(function (p) { pm[String(p.n).trim().toLowerCase()] = p; });
     d.entries.forEach(function (e) {
       if (String(e.date).indexOf(pre) !== 0) return;
-      if (e.type === 'payment') { r.recv += Number(e.amount) || 0; return; }
+      if ((e.type === 'payment' && e.method !== 'Return')) { r.recv += Number(e.amount) || 0; return; }
       if (e.type !== 'sale') return;
       var t = Number(e.total) || 0; r.sales += t; r.recv += Number(e.paid) || 0; r.bills++; r.shops[e.shopId] = (r.shops[e.shopId] || 0) + t;
       (e.items || []).forEach(function (i) {
@@ -4218,7 +4219,7 @@ function atQRDraw(canvas, text, px) {
   function D() { try { return window.__AT && window.__AT.data && window.__AT.data(); } catch (e) { return null; } }
   function overdue() {
     var d = D(); if (!d) return []; var last = {}, now = Date.now();
-    d.entries.forEach(function (e) { var inn = e.type === 'payment' ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && (!last[e.shopId] || e.date > last[e.shopId])) last[e.shopId] = e.date; });
+    d.entries.forEach(function (e) { var inn = (e.type === 'payment' && e.method !== 'Return') ? Number(e.amount) || 0 : Number(e.paid) || 0; if (inn > 0 && (!last[e.shopId] || e.date > last[e.shopId])) last[e.shopId] = e.date; });
     var out = [];
     d.shops.forEach(function (s) {
       var b = d.balance(s.id); if (!(b > 0)) return; var l = last[s.id], days = 999;
@@ -4341,7 +4342,7 @@ function atQRDraw(canvas, text, px) {
     var pm = {}; jget('adnan-traders-products', []).forEach(function (p) { pm[String(p.n).trim().toLowerCase()] = p; });
     d.entries.forEach(function (e) {
       if (!(e.date >= from && e.date <= to)) return;
-      if (e.type === 'payment') { r.recv += Number(e.amount) || 0; return; }
+      if ((e.type === 'payment' && e.method !== 'Return')) { r.recv += Number(e.amount) || 0; return; }
       if (e.type !== 'sale') return;
       var t = Number(e.total) || 0; r.sales += t; r.recv += Number(e.paid) || 0; r.bills++; r.shops[e.shopId] = (r.shops[e.shopId] || 0) + t;
       (e.items || []).forEach(function (i) { var k = String(i.name).trim().toLowerCase(), p = pm[k], q = Number(i.qty) || 0, o = r.items[k] || (r.items[k] = { n: i.name, qty: 0 }); o.qty += q; if (p && p.c != null) r.prof += q * ((Number(i.price) || 0) - Number(p.c)); });
@@ -4384,6 +4385,73 @@ function atQRDraw(canvas, text, px) {
     row('spRow', '#6D4C41', 'M20 8h-3V4H3a2 2 0 0 0-2 2v11h2a3 3 0 0 0 6 0h6a3 3 0 0 0 6 0h2v-5l-3-4zM6 18.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm12 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z', 'Supplier khata', owed > 0 ? 'You owe ' + money(owed) : 'Your purchases', openSupp);
     var sun = new Date().getDay() === 0;
     row('wkRow', '#00897B', 'M3 13h2v8H3v-8zm4-6h2v14H7V7zm4 3h2v11h-2V10zm4-7h2v18h-2V3zm4 5h2v13h-2V8z', 'Weekly summary', sun ? 'Today is Sunday, see this week' : 'Last 7 days', function () { weekPage(0); }, sun);
+  }
+  var prev = window.__afterMore; window.__afterMore = function () { if (prev) prev(); addRows(); };
+})();
+</script>
+<script>
+/* ===== v4.2: net position, close the day ===== */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function money(n) { return 'Rs ' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US'); }
+  function svg(path) { return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="' + path + '"/></svg>'; }
+  function D() { try { return window.__AT && window.__AT.data && window.__AT.data(); } catch (e) { return null; } }
+  function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2400); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayS() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function supplierOwed() { var a = jget('adnan-traders-suppliers', []); return a.reduce(function (s, x) { return s + Math.max(0, (x.entries || []).reduce(function (q, e) { return q + (e.type === 'buy' ? 1 : -1) * (Number(e.amount) || 0); }, 0)); }, 0); }
+  function stockWorth() {
+    var tot = 0, miss = 0; jget('adnan-traders-products', []).forEach(function (p) { var l = window.__stockLeft ? window.__stockLeft(p) : null; if (l == null) return; if (p.c != null) tot += Math.max(0, l) * Number(p.c); else miss++; }); return { tot: tot, miss: miss };
+  }
+  function rk(title, sub, val, color) {
+    var r = el('div', 'rk'), m = el('div', 'm'); m.appendChild(el('b', '', title)); if (sub) m.appendChild(el('small', '', sub)); r.appendChild(m); var v = el('span', 'v', val); if (color) v.style.color = color; r.appendChild(v); return r;
+  }
+  function netPage() {
+    var d = D(); if (!d) return; var get = d.shops.reduce(function (a, s) { return a + Math.max(0, d.balance(s.id)); }, 0), give = supplierOwed(), sw = stockWorth(), box = el('div');
+    box.appendChild(rk('Shops owe you', 'To collect', money(get), '#188038'));
+    box.appendChild(rk('You owe suppliers', 'To pay', money(give), '#B3261E'));
+    var net = get - give, big = rk('Net position', net >= 0 ? 'You are ahead' : 'You owe more than you can collect', money(net), net >= 0 ? '#188038' : '#B3261E'); big.style.borderWidth = '2px'; box.appendChild(big);
+    box.appendChild(rk('Stock in hand (at cost)', sw.miss ? sw.miss + ' item(s) have no cost set' : 'Based on buying cost', money(sw.tot)));
+    box.appendChild(rk('Total worth', 'Net position plus stock', money(net + sw.tot)));
+    box.appendChild(el('p', 'muted small', 'Cash and bank balance are not included. Stock counts only items whose stock you track.'));
+    window.__openPage('Net position', box);
+  }
+  function cashData(day) {
+    var d = D(), r = { cash: 0, online: 0, ret: 0 }; if (!d) return r;
+    d.entries.forEach(function (e) {
+      if (e.date !== day) return;
+      if (e.type === 'sale') r.cash += Number(e.paid) || 0;
+      else if (e.type === 'payment') { var a = Number(e.amount) || 0; if (e.method === 'Return') r.ret += a; else if (!e.method || /cash/i.test(e.method)) r.cash += a; else r.online += a; }
+    });
+    return r;
+  }
+  function closePage() {
+    var day = todayS(), c = cashData(day), all = jget('adnan-traders-cash', {}), box = el('div');
+    box.appendChild(rk('Cash that should be in hand', 'Cash from bills and payments today', money(c.cash)));
+    if (c.online) box.appendChild(rk('Received online / other', 'Easypaisa, bank etc. Not in your pocket', money(c.online)));
+    if (c.ret) box.appendChild(rk('Goods returned today', 'Credit given, not money', money(c.ret)));
+    var card = el('div', 'card'); card.innerHTML = '<label>Cash you really have from today (Rs)<input id="ccAmt" inputmode="decimal" placeholder="0" autocomplete="off"></label><p class="muted small" style="margin:6px 0 0">Count only the money collected today, not your older cash.</p><div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="ccGo">Check and save</button></div><p id="ccRes" style="margin:10px 0 0;font-weight:700"></p>';
+    box.appendChild(card);
+    var cur = all[day]; if (cur) card.querySelector('#ccAmt').value = cur.counted;
+    function res(counted) { var diff = counted - c.cash, e = card.querySelector('#ccRes'); if (Math.abs(diff) < 0.5) { e.textContent = 'Perfect. Cash matches.'; e.style.color = '#188038'; } else if (diff < 0) { e.textContent = 'Short by ' + money(-diff) + '. Check bills and payments written today.'; e.style.color = '#B3261E'; } else { e.textContent = 'Extra ' + money(diff) + '. A payment may be missing from the app.'; e.style.color = '#E37400'; } }
+    if (cur) res(Number(cur.counted));
+    card.querySelector('#ccGo').addEventListener('click', function () { var v = parseFloat(String(card.querySelector('#ccAmt').value).replace(/,/g, '')); if (!isFinite(v) || v < 0) { toast('Enter the cash amount'); return; } all[day] = { counted: v, expected: c.cash }; try { localStorage.setItem('adnan-traders-cash', JSON.stringify(all)); } catch (e) {} res(v); toast('Saved'); closeHist(); });
+    var hist = el('div'); box.appendChild(hist);
+    function closeHist() {
+      hist.textContent = ''; var days = Object.keys(all).sort().reverse().slice(0, 7); if (!days.length) return; hist.appendChild(el('div', 'mh', 'Last days'));
+      days.forEach(function (k) { var x = all[k], df = x.counted - x.expected; hist.appendChild(rk(k, 'Should be ' + money(x.expected) + ', counted ' + money(x.counted), Math.abs(df) < 0.5 ? 'OK' : (df < 0 ? '-' : '+') + money(Math.abs(df)), Math.abs(df) < 0.5 ? '#188038' : df < 0 ? '#B3261E' : '#E37400')); });
+    }
+    closeHist(); window.__openPage('Close the day', box);
+  }
+  function addRows() {
+    var h = $('moreRows'); if (!h) return;
+    function row(id, bg, path, title, sub, fn) { if ($(id)) return; var b = el('button', 'orow'); b.id = id; b.type = 'button'; b.innerHTML = '<span class="oic" style="background:' + bg + '">' + svg(path) + '</span><span class="otx"></span><span class="osub"></span><span class="chv">›</span>'; b.querySelector('.otx').textContent = title; b.querySelector('.osub').textContent = sub; b.addEventListener('click', fn); h.appendChild(b); }
+    var d = D(), net = d ? d.shops.reduce(function (a, s) { return a + Math.max(0, d.balance(s.id)); }, 0) - supplierOwed() : 0;
+    row('netRow', '#3949AB', 'M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9zM3 19h18v2H3v-2z', 'Net position', 'Get minus give: ' + money(net), netPage);
+    row('ccRow', '#546E7A', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l4.2 2.5-.8 1.3L11 13V7h2z', 'Close the day', 'Check your cash', closePage);
   }
   var prev = window.__afterMore; window.__afterMore = function () { if (prev) prev(); addRows(); };
 })();
