@@ -1052,7 +1052,7 @@ main,section,.pane,.card{min-width:0}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '4.2.1';
+  var APP_VERSION = '4.3';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -2219,8 +2219,10 @@ main,section,.pane,.card{min-width:0}
     var need = META.changes >= 10 || (META.changes > 0 && old);
     showBanner(need ? 'Please save a backup file. ' + plural(META.changes, 'change is', 'changes are') + ' not in a backup yet' + (META.lastBackup ? ' (last backup ' + Math.floor((Date.now() - META.lastBackup) / 86400000) + ' days ago)' : '') + '. Open Settings, then Backup and restore.' : '');
   }
+  var LS_SKIP = /^adnan-traders-(guser|lastgoogle|fbuser|fbcfg|lock|7a1c5|cloudlast|cloudauto|meta|data-v1|welcome|backup-.*)$/;
+  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('adnan-traders-') === 0 && !LS_SKIP.test(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   function backupPayload() {
-    return { app: 'adnan-traders', version: 2, savedAt: new Date().toISOString(), settings: { biz: bizName(), info: bizInfo(), profile: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || 'null'); } catch (e) { return null; } })(), products: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-products') || '[]'); } catch (e) { return []; } })(), promises: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-promises') || 'null'); } catch (e) { return null; } })(), target: localStorage.getItem('adnan-traders-target') || '', suppliers: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-suppliers') || 'null'); } catch (e) { return null; } })() },
+    return { ls: lsAll(), app: 'adnan-traders', version: 2, savedAt: new Date().toISOString(), settings: { biz: bizName(), info: bizInfo(), profile: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-profile') || 'null'); } catch (e) { return null; } })(), products: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-products') || '[]'); } catch (e) { return []; } })(), promises: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-promises') || 'null'); } catch (e) { return null; } })(), target: localStorage.getItem('adnan-traders-target') || '', suppliers: (function () { try { return JSON.parse(localStorage.getItem('adnan-traders-suppliers') || 'null'); } catch (e) { return null; } })() },
       shops: S.shops.map(strip), visits: S.visits.map(strip), orders: S.orders.map(strip), entries: S.entries.map(strip) };
   }
   function backupName() { return 'adnan-traders-backup-' + today() + '.json'; }
@@ -2244,7 +2246,7 @@ main,section,.pane,.card{min-width:0}
   function parseBackup(text) {
     var j = JSON.parse(String(text).replace(/^﻿/, '').trim());
     if (!j || (j.app !== 'adnan-traders' && j.app !== 'koyama-register') || !Array.isArray(j.shops)) throw new Error('bad');
-    return { suppliers: (j.settings && j.settings.suppliers) || null, promises: (j.settings && j.settings.promises) || null, target: (j.settings && j.settings.target) || '', shops: j.shops, visits: j.visits || [], orders: j.orders || [], entries: j.entries || [], biz: (j.settings && typeof j.settings.biz === 'string') ? j.settings.biz.slice(0, 40) : '', info: (j.settings && j.settings.info) || null, profile: (j.settings && j.settings.profile && typeof j.settings.profile === 'object') ? j.settings.profile : null, products: (j.settings && Array.isArray(j.settings.products)) ? j.settings.products : null };
+    return { ls: (j.ls && typeof j.ls === 'object') ? j.ls : null, suppliers: (j.settings && j.settings.suppliers) || null, promises: (j.settings && j.settings.promises) || null, target: (j.settings && j.settings.target) || '', shops: j.shops, visits: j.visits || [], orders: j.orders || [], entries: j.entries || [], biz: (j.settings && typeof j.settings.biz === 'string') ? j.settings.biz.slice(0, 40) : '', info: (j.settings && j.settings.info) || null, profile: (j.settings && j.settings.profile && typeof j.settings.profile === 'object') ? j.settings.profile : null, products: (j.settings && Array.isArray(j.settings.products)) ? j.settings.products : null };
   }
   window.__AT = {
     payload: function () { return backupPayload(); },
@@ -2254,10 +2256,14 @@ main,section,.pane,.card{min-width:0}
     restoreText: function (text, done) { S.pendingImport = parseBackup(text); runRestore(done || function () {}); }
   };
   function describeBackup(d) {
-    return 'This backup has ' + plural(d.shops.length, 'shop', 'shops') + ', ' + plural(d.visits.length, 'visit', 'visits') + ', ' + plural(d.orders.length, 'order', 'orders') + ' and ' + plural(d.entries.length, 'sale or payment', 'sales and payments') + '.';
+    return 'This backup has ' + plural(d.shops.length, 'shop', 'shops') + ', ' + plural(d.visits.length, 'visit', 'visits') + ', ' + plural(d.orders.length, 'order', 'orders') + ' and ' + plural(d.entries.length, 'sale or payment', 'sales and payments') + '. Restoring makes this phone exactly like the backup, so shops, bills and settings that are not in it will be removed.';
   }
   function runRestore(done) {
     var jobs = [], ok = /^[A-Za-z0-9_.~:@+-]+$/;
+    if (S.pendingImport.ls) { try { var L = S.pendingImport.ls; Object.keys(L).forEach(function (k) { if (/^adnan-traders-[a-z0-9-]+$/.test(k) && !LS_SKIP.test(k) && typeof L[k] === 'string') localStorage.setItem(k, L[k]); }); var rm = []; for (var qi = 0; qi < localStorage.length; qi++) { var qk = localStorage.key(qi); if (qk && qk.indexOf('adnan-traders-') === 0 && !LS_SKIP.test(qk) && !(qk in L)) rm.push(qk); } rm.forEach(function (k) { localStorage.removeItem(k); }); window.dispatchEvent(new Event('settings-changed')); window.dispatchEvent(new Event('biz-changed')); } catch (e) {} }
+    var keep = {}; ['shops', 'visits', 'orders', 'entries'].forEach(function (col) { keep[col] = {}; (S.pendingImport[col] || []).forEach(function (d) { if (d && typeof d.id === 'string') keep[col][d.id] = 1; }); });
+    var extra = [];
+    if (S.pendingImport.shops && S.pendingImport.shops.length) ['shops', 'visits', 'orders', 'entries'].forEach(function (col) { (S[col] || []).forEach(function (d) { if (d && d.id && !keep[col][d.id]) extra.push({ col: col, id: d.id }); }); });
     try { if (S.pendingImport.profile) localStorage.setItem('adnan-traders-profile', JSON.stringify({ name: String(S.pendingImport.profile.name || '').slice(0, 40), photo: String(S.pendingImport.profile.photo || '').slice(0, 120000) })); } catch (e) {}
     try { if (S.pendingImport.info) localStorage.setItem('adnan-traders-bizinfo', JSON.stringify(S.pendingImport.info)); if (S.pendingImport.products && S.pendingImport.products.length) localStorage.setItem('adnan-traders-products', JSON.stringify(S.pendingImport.products)); if (S.pendingImport.promises) localStorage.setItem('adnan-traders-promises', JSON.stringify(S.pendingImport.promises)); if (S.pendingImport.target) localStorage.setItem('adnan-traders-target', S.pendingImport.target); if (S.pendingImport.suppliers) localStorage.setItem('adnan-traders-suppliers', JSON.stringify(S.pendingImport.suppliers)); window.dispatchEvent(new Event('settings-changed')); } catch (e) {}
     if (S.pendingImport.biz) { try { localStorage.setItem('adnan-traders-biz', S.pendingImport.biz); window.dispatchEvent(new Event('biz-changed')); } catch (e) {} }
@@ -2270,8 +2276,10 @@ main,section,.pane,.card{min-width:0}
     });
     var n = 0;
     S.bulk = true;
+    extra.forEach(function (x) { jobs.push({ del: true, col: x.col, id: x.id }); });
     jobs.reduce(function (p, j) {
       return p.then(function () {
+        if (j.del) return S.root.collection(j.col).doc(j.id).delete();
         var ref = j.id ? S.root.collection(j.col).doc(j.id) : S.root.collection(j.col).doc();
         return ref.set(j.body).then(function () { n++; });
       });
